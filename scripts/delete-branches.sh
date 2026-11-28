@@ -19,8 +19,8 @@
 
 set -euo pipefail
 
-# Branches that are never deleted. Add more as needed, e.g. "main".
-PROTECTED_BRANCHES=("dev" "master")
+# Branches that are never deleted (dev, master, main).
+PROTECTED_BRANCHES=("dev" "master" "main")
 REMOTE="${1:-origin}"
 
 # ------------------------------------------------------------------ guards --
