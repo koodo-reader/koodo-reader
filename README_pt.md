@@ -42,6 +42,7 @@
   - Formato sem DRM (**.mobi**) e Kindle (**.azw3**, **.azw**)
   - Texto puro (**.txt**)
   - FictionBook (**.fb2**)
+  - UMD ebook (**.umd**)
   - Arquivo de quadrinhos (**.cbr**, **.cbz**, **.cbt**, **.cb7**)
   - Apresentação do PowerPoint (**.pptx**, **.ppt**)
   - Documento XPS (**.xps**, **.oxps**)

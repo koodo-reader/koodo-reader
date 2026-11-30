@@ -169,6 +169,7 @@ const Router = () => {
         <Route element={<HtmlReader />} path="/rtf/*" />
         <Route element={<HtmlReader />} path="/md/*" />
         <Route element={<HtmlReader />} path="/fb2/*" />
+        <Route element={<HtmlReader />} path="/umd/*" />
         <Route element={<HtmlReader />} path="/chm/*" />
         <Route element={<HtmlReader />} path="/html/*" />
         <Route element={<HtmlReader />} path="/htm/*" />

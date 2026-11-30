@@ -42,6 +42,7 @@
   - DRM içermeyen Mobipocket (**.mobi**) ve Kindle (**.azw3**, **.azw**)
   - Düz metin (**.txt**)
   - FictionBook (**.fb2**)
+  - UMD ebook (**.umd**)
   - Çizgi roman arşivi (**.cbr**, **.cbz**, **.cbt**, **.cb7**)
   - PowerPoint sunumu (**.pptx**, **.ppt**)
   - XPS belgesi (**.xps**, **.oxps**)

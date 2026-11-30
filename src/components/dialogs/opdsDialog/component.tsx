@@ -104,6 +104,7 @@ const DOWNLOAD_TYPES: Record<string, string> = {
   "application/fb2+zip": "fb2",
   "application/fb2": "fb2",
   "application/x-fb2": "fb2",
+  "application/x-umd": "umd",
   "application/vnd.ms-htmlhelp": "chm",
   "application/x-chm": "chm",
   "application/vnd.ms-htmlhelpfile": "chm",

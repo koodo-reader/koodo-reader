@@ -57,6 +57,8 @@ export class GooglePickerUtil {
           "text/rtf", // .rtf
           "text/markdown", // .md
           "application/x-fictionbook+xml", // .fb2
+          "application/x-umd", // .umd（部分来源会报成 octet-stream）
+          "application/octet-stream",
           "application/vnd.ms-htmlhelp", // .chm
           "application/vnd.comicbook+zip", // .cbz
           "application/vnd.comicbook+tar", // .cbt

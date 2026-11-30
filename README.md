@@ -43,6 +43,7 @@
   - DRM-free Mobipocket (**.mobi**) and Kindle (**.azw3**, **.azw**)
   - Plain-text (**.txt**)
   - FictionBook (**.fb2**)
+  - UMD ebook (**.umd**)
   - Compiled HTML Help (**.chm**)
   - Comic book archive (**.cbr**, **.cbz**, **.cbt**, **.cb7**)
   - PowerPoint presentation (**.pptx**, **.ppt**)

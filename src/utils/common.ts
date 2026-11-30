@@ -56,6 +56,7 @@ export const supportedFormats = [
   ".rtf",
   ".md",
   ".fb2",
+  ".umd",
   ".chm",
   ".cbz",
   ".cbt",

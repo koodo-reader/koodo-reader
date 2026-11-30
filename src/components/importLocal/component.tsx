@@ -53,7 +53,7 @@ const supportedFormatsAccept = supportedFormats.reduce<
   Record<string, string[]>
 >((obj, ext) => {
   const extension = ext.replace(".", "");
-  // CAJ and OFD have no widely registered MIME type, so the picker needs one from here.
+  // CAJ, OFD and UMD have no widely registered MIME type, so the picker needs one from here.
   const mimeType = CommonTool.getMimeType(extension);
   if (mimeType) {
     if (!obj[mimeType]) obj[mimeType] = [];

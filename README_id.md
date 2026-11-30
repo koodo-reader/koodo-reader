@@ -43,6 +43,7 @@
   - Format bebas DRM (**.mobi**) dan Kindle (**.azw3**, **.azw**)
   - Teks biasa (**.txt**)
   - FictionBook (**.fb2**)
+  - UMD ebook (**.umd**)
   - Arsip komik (**.cbr**, **.cbz**, **.cbt**, **.cb7**)
   - Presentasi PowerPoint (**.pptx**, **.ppt**)
   - Dokumen XPS (**.xps**, **.oxps**)
