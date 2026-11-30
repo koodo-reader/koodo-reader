@@ -227,6 +227,8 @@ func bookMime(format string) string {
 		return "text/plain"
 	case "fb2":
 		return "application/x-fictionbook+xml"
+	case "umd":
+		return "application/x-umd"
 	case "chm":
 		return "application/vnd.ms-htmlhelp"
 	case "rtf":

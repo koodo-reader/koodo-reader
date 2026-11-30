@@ -1634,6 +1634,7 @@ const createMainWin = () => {
             "rtf",
             "md",
             "fb2",
+            "umd",
             "chm",
             "cbz",
             "cbt",
