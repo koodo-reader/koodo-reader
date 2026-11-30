@@ -228,6 +228,12 @@
         "mimeType": "application/vnd.ms-htmlhelp"
       },
       {
+        "ext": "umd",
+        "icon": "assets/icons/fb2",
+        "role": "Viewer",
+        "mimeType": "application/x-umd"
+      },
+      {
         "ext": "kdz",
         "icon": "assets/icons/epub",
         "role": "Viewer",
