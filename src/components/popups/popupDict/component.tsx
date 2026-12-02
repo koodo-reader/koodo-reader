@@ -495,10 +495,10 @@ const PopupDict = (props: PopupDictProps) => {
             ? {
                 paddingLeft: 15,
                 paddingRight: 15,
-                height: "calc(100% - 30px)",
+                height: "calc(100% - 20px)",
                 width: "calc(100% - 30px)",
               }
-            : { height: "calc(100% - 30px)" }
+            : { height: "calc(100% - 20px)" }
         }
       >
         <div className="dict-service-container" style={{ zIndex: 1 }}>
