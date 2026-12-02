@@ -467,6 +467,20 @@ const TextToSpeech = () => {
     return t(item.displayName || item.name);
   };
   const handleStartAudio = async () => {
+    // 扫描版 PDF 没有文字层，未转为纯文本前无法朗读，
+    // 提示用户先开启“将 PDF 转为文本”，避免朗读空内容
+    if (
+      isReadingRawPDF(currentBook) &&
+      currentBook.description?.indexOf("scanned") > -1
+    ) {
+      clearSpeechStartState();
+      toast(
+        t(
+          "Please use the Convert PDF to Text feature first, then start listening"
+        )
+      );
+      return;
+    }
     if (isAuthed && ConfigService.getReaderConfig("voiceEngine") !== "system") {
       toast.loading(t("Loading audio, please wait..."), {
         id: "tts-load",

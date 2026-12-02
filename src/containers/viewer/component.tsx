@@ -6,7 +6,10 @@ import PopupMenu from "../../components/popups/popupMenu";
 import Background from "../../components/background";
 import StyleUtil from "../../utils/reader/styleUtil";
 import "./index.css";
-import { htmlMouseEvent } from "../../utils/reader/mouseEvent";
+import {
+  closeReaderDialogs,
+  htmlMouseEvent,
+} from "../../utils/reader/mouseEvent";
 import {
   setupOverlayTurn,
   teardownOverlayTurn,
@@ -795,6 +798,7 @@ const Viewer = (props: ViewerProps) => {
       if (!doc || gestureBoundDocs.has(doc)) continue;
       gestureBoundDocs.add(doc);
       doc.addEventListener("click", () => {
+        closeReaderDialogs();
         propsRef.current.handleLeaveReader("left");
         propsRef.current.handleLeaveReader("right");
         propsRef.current.handleLeaveReader("top");
