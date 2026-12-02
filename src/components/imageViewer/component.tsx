@@ -224,6 +224,13 @@ const ImageViewer = (props: ImageViewerProps) => {
         window.vex.dialog.alert(event.target.getAttribute("alt"));
         return;
       }
+      // 掌阅版脚注图片：注释内容在 zy-footnote 属性里，已由脚注弹窗处理
+      if (
+        event.target.tagName === "IMG" &&
+        (event.target.getAttribute("zy-footnote") || "").trim()
+      ) {
+        return;
+      }
       if (event.target.tagName === "IMG" && event.target.src) {
         href = event.target.src;
       }
