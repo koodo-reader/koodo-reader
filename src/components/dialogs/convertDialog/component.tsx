@@ -2,10 +2,6 @@ import { useTranslation } from "react-i18next";
 import { useReducer, useState } from "react";
 import { Trans } from "react-i18next";
 import { useAppStore } from "../../../store/useAppStore";
-import {
-  resetNativeSelectGuard,
-  shouldKeepSettingDialogOpen,
-} from "../../../utils/reader/dialogGuard";
 import { isElectron } from "react-device-detect";
 import "./convertDialog.css";
 import { ConfigService } from "../../../assets/lib/kookit-extra-browser.min";
@@ -17,7 +13,12 @@ import {
   titleSizeList,
 } from "../../../constants/dropdownList";
 import toast from "react-hot-toast";
-import { getDefaultOcrEngine, getOcrLangList } from "../../../utils/common";
+import {
+  getDefaultOcrEngine,
+  getOcrLangList,
+  resetNativeSelectGuard,
+  shouldKeepSettingDialogOpen,
+} from "../../../utils/common";
 import SwitchRow from "../../readerSettings/switchRow";
 
 const ConvertDialog = () => {

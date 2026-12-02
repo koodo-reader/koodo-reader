@@ -4,7 +4,7 @@ import { useAppStore } from "../../../store/useAppStore";
 import {
   resetNativeSelectGuard,
   shouldKeepSettingDialogOpen,
-} from "../../../utils/reader/dialogGuard";
+} from "../../../utils/common";
 import "../../readerSettings/sliderList/sliderList.css";
 import BookUtil from "../../../utils/file/bookUtil";
 import { ConfigService } from "../../../assets/lib/kookit-extra-browser.min";

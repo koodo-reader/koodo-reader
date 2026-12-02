@@ -37,13 +37,11 @@ import {
 } from "../../utils/reader/mouseEvent";
 import {
   bindNativeSelectGuard,
-  resetNativeSelectGuard,
-  shouldKeepSettingDialogOpen,
-} from "../../utils/reader/dialogGuard";
-import {
   getAutoReaderMode,
   isPaginatedBook,
   POPUP_BOX_MODES,
+  resetNativeSelectGuard,
+  shouldKeepSettingDialogOpen,
   throttle,
 } from "../../utils/common";
 import { getOuterDoc } from "../../utils/reader/docUtil";

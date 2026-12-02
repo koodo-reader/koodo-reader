@@ -9,13 +9,13 @@ import {
   fullTranslationLangList,
   wordFrequencyList,
 } from "../../../constants/dropdownList";
-import { detectLocalLanguage } from "../../../utils/common";
-import SwitchRow from "../../readerSettings/switchRow";
-import { useAppStore } from "../../../store/useAppStore";
 import {
+  detectLocalLanguage,
   resetNativeSelectGuard,
   shouldKeepSettingDialogOpen,
-} from "../../../utils/reader/dialogGuard";
+} from "../../../utils/common";
+import SwitchRow from "../../readerSettings/switchRow";
+import { useAppStore } from "../../../store/useAppStore";
 
 export interface StudyLangDialogState {
   fullTranslationModeValue: string;

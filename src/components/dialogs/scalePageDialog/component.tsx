@@ -8,12 +8,12 @@ import {
 } from "../../../constants/dropdownList";
 import SliderList from "../../readerSettings/sliderList";
 import SwitchRow from "../../readerSettings/switchRow";
-import { isPaginatedBook } from "../../../utils/common";
-import { useAppStore } from "../../../store/useAppStore";
 import {
+  isPaginatedBook,
   resetNativeSelectGuard,
   shouldKeepSettingDialogOpen,
-} from "../../../utils/reader/dialogGuard";
+} from "../../../utils/common";
+import { useAppStore } from "../../../store/useAppStore";
 import "./scalePageDialog.css";
 
 const ScalePageDialog = () => {

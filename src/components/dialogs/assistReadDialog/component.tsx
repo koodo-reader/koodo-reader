@@ -3,14 +3,14 @@ import { useEffect, useState } from "react";
 import { Trans } from "react-i18next";
 import toast from "react-hot-toast";
 import { ConfigService } from "../../../assets/lib/kookit-extra-browser.min";
-import { isPaginatedBook } from "../../../utils/common";
+import {
+  isPaginatedBook,
+  resetNativeSelectGuard,
+  shouldKeepSettingDialogOpen,
+} from "../../../utils/common";
 import SliderList from "../../readerSettings/sliderList";
 import SwitchRow from "../../readerSettings/switchRow";
 import { useAppStore } from "../../../store/useAppStore";
-import {
-  resetNativeSelectGuard,
-  shouldKeepSettingDialogOpen,
-} from "../../../utils/reader/dialogGuard";
 
 const readingRulerSliderConfigs = [
   {

@@ -4,7 +4,7 @@ import { useAppStore } from "../../../store/useAppStore";
 import {
   resetNativeSelectGuard,
   shouldKeepSettingDialogOpen,
-} from "../../../utils/reader/dialogGuard";
+} from "../../../utils/common";
 import "./speechDialog.css";
 import TextToSpeech from "../../textToSpeech";
 
