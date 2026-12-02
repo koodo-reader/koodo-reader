@@ -404,15 +404,6 @@ const ImageViewer = (props: ImageViewerProps) => {
       <div className="image-background" onClick={hideImage} />
       {isShowImage && (
         <>
-          <div
-            className="image-close"
-            onClick={(e) => {
-              e.stopPropagation();
-              hideImage(e);
-            }}
-          >
-            <span className="icon-close" />
-          </div>
           <div className="image-bottom-bar">
             <div className="image-thumbnails" ref={thumbnailStripRef}>
               {state.imageList.map((url, index) => (
