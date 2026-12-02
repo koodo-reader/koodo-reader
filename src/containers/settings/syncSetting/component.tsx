@@ -491,13 +491,27 @@ const SyncSetting = () => {
     });
     let corsResult = await testCORS(state.driveConfig.url);
     if (!corsResult && !isElectron) {
-      const extensionInfo = await detectKoodoExtension();
-      if (extensionInfo.installed) {
+      if (
+        settingDrive === "docker" &&
+        !["web.koodoreader.com", "web.koodoreader.cn"].includes(
+          window.location.hostname
+        )
+      ) {
         vexComfirmAsync(
-          t(
-            "Please click the Koodo Reader extension icon in the upper right corner of the browser, authorize the request to this endpoint, and try again"
-          )
+          "Docker does not support cross-origin access by default. Please refer to the help document and modify the deployment command.",
+          "Confirm",
+          "Cancel",
+          getWebsiteUrl() + getWebsiteLang() + "/document/deploy-docker"
         );
+      } else {
+        const extensionInfo = await detectKoodoExtension();
+        if (extensionInfo.installed) {
+          vexComfirmAsync(
+            t(
+              "Please click the Koodo Reader extension icon in the upper right corner of the browser, authorize the request to this endpoint, and try again"
+            )
+          );
+        }
       }
     }
     if (!corsResult) {
@@ -895,7 +909,7 @@ const SyncSetting = () => {
             <div
               className="voice-add-confirm"
               onClick={async () => {
-                if (settingDrive === "webdav") {
+                if (settingDrive === "webdav" || settingDrive === "docker") {
                   if (!(await checkCorsForDrive())) {
                     return;
                   }
@@ -972,7 +986,10 @@ const SyncSetting = () => {
                   className="voice-add-confirm"
                   style={{ marginRight: "10px" }}
                   onClick={async () => {
-                    if (settingDrive === "webdav") {
+                    if (
+                      settingDrive === "webdav" ||
+                      settingDrive === "docker"
+                    ) {
                       if (!(await checkCorsForDrive())) {
                         return;
                       }

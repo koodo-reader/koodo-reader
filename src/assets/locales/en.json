@@ -526,6 +526,7 @@
   "Return": "Return",
   "Example": "Example",
   "The Koodo Reader Docker version does not support the data source feature by default. You need to modify the configuration parameters during deployment to manually enable it. Also due to browser's security restrictions, the Docker service must be accessed via HTTPS protocol when you're visiting Koodo Reader via HTTPS protocol.": "The Koodo Reader Docker version does not support the data source feature by default. You need to modify the configuration parameters during deployment to manually enable it. Also due to browser's security restrictions, the Docker service must be accessed via HTTPS protocol when you're visiting Koodo Reader via HTTPS protocol.",
+  "Docker does not support cross-origin access by default. Please refer to the help document and modify the deployment command.": "Docker does not support cross-origin access by default. Please refer to the help document and modify the deployment command.",
   "Select server region": "Select server region",
   "Server region": "Server region",
   "Global": "Global",
