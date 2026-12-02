@@ -10,6 +10,10 @@ import SliderList from "../../readerSettings/sliderList";
 import SwitchRow from "../../readerSettings/switchRow";
 import { isPaginatedBook } from "../../../utils/common";
 import { useAppStore } from "../../../store/useAppStore";
+import {
+  resetNativeSelectGuard,
+  shouldKeepSettingDialogOpen,
+} from "../../../utils/reader/dialogGuard";
 import "./scalePageDialog.css";
 
 const ScalePageDialog = () => {
@@ -47,9 +51,12 @@ const ScalePageDialog = () => {
     <div
       className="sort-dialog-container scale-page-dialog-container"
       onMouseLeave={() => {
+        // 原生下拉列表打开时页面收不到鼠标事件，此时的 mouseleave 不代表用户要关闭弹窗
+        if (shouldKeepSettingDialogOpen()) return;
         handleScalePageDialog(false);
       }}
       onMouseEnter={() => {
+        resetNativeSelectGuard();
         handleScalePageDialog(true);
       }}
       style={{

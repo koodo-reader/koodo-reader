@@ -7,6 +7,10 @@ import { isPaginatedBook } from "../../../utils/common";
 import SliderList from "../../readerSettings/sliderList";
 import SwitchRow from "../../readerSettings/switchRow";
 import { useAppStore } from "../../../store/useAppStore";
+import {
+  resetNativeSelectGuard,
+  shouldKeepSettingDialogOpen,
+} from "../../../utils/reader/dialogGuard";
 
 const readingRulerSliderConfigs = [
   {
@@ -300,9 +304,12 @@ const AssistReadDialog = () => {
     <div
       className="sort-dialog-container scale-page-dialog-container assist-read-dialog-container"
       onMouseLeave={() => {
+        // 原生下拉列表打开时页面收不到鼠标事件，此时的 mouseleave 不代表用户要关闭弹窗
+        if (shouldKeepSettingDialogOpen()) return;
         handleAssistReadDialog(false);
       }}
       onMouseEnter={() => {
+        resetNativeSelectGuard();
         handleAssistReadDialog(true);
       }}
       style={{

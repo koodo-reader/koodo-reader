@@ -2,6 +2,10 @@ import { useTranslation } from "react-i18next";
 import { useReducer, useState } from "react";
 import { Trans } from "react-i18next";
 import { useAppStore } from "../../../store/useAppStore";
+import {
+  resetNativeSelectGuard,
+  shouldKeepSettingDialogOpen,
+} from "../../../utils/reader/dialogGuard";
 import { isElectron } from "react-device-detect";
 import "./convertDialog.css";
 import { ConfigService } from "../../../assets/lib/kookit-extra-browser.min";
@@ -84,9 +88,12 @@ const ConvertDialog = () => {
     <div
       className="sort-dialog-container scale-page-dialog-container convert-dialog-container"
       onMouseLeave={() => {
+        // 原生下拉列表打开时页面收不到鼠标事件，此时的 mouseleave 不代表用户要关闭弹窗
+        if (shouldKeepSettingDialogOpen()) return;
         handleConvertDialog(false);
       }}
       onMouseEnter={() => {
+        resetNativeSelectGuard();
         handleConvertDialog(true);
       }}
       style={{
