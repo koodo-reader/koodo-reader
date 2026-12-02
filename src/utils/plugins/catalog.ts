@@ -5999,6 +5999,33 @@ const builtinPluginCatalog: BuiltinPluginDefinition[] = [
     websiteUrl: "https://open.bigmodel.cn/",
   },
   {
+    key: "deepseek-tts-voice-plugin",
+    type: "voice",
+    displayName: "DeepSeek TTS",
+    icon: "speaker",
+    version: "1.0.0",
+    autoValue: "",
+    defaultConfig: {
+      apiKey: "",
+    },
+    langList: {},
+    voiceList: [],
+    name: {
+      en: "DeepSeek TTS (API Key)",
+      zhCN: "DeepSeek TTS (API Key)",
+    },
+    feature: {
+      en: "Use DeepSeek official TTS API and API Key",
+      zhCN: "使用 DeepSeek 的官方 TTS 接口和 API Key",
+    },
+    configuration: {
+      en: "Set your apiKey (DeepSeek API Key) in config",
+      zhCN: "修改 config 中的 apiKey 为自己的 DeepSeek API Key",
+    },
+    websiteName: "DeepSeek TTS API",
+    websiteUrl: "https://api-docs.deepseek.com/zh-cn/guides/tts/",
+  },
+  {
     key: "elevenlabs-tts-voice-plugin",
     type: "voice",
     displayName: "ElevenLabs TTS",
@@ -6387,6 +6414,35 @@ const builtinPluginCatalog: BuiltinPluginDefinition[] = [
     websiteName: "SiliconFlow Chat Completions API",
     websiteUrl:
       "https://api-docs.siliconflow.cn/docs/api/chat-completions-post",
+  },
+  {
+    key: "deepseek-ocr-plugin",
+    type: "ocr",
+    displayName: "DeepSeek OCR",
+    icon: "ocr",
+    version: "1.0.0",
+    autoValue: "auto",
+    defaultConfig: {
+      apiKey: "",
+    },
+    langList: {
+      auto: "Automatic",
+    },
+    voiceList: [],
+    name: {
+      en: "DeepSeek OCR (API Key)",
+      zhCN: "DeepSeek OCR (API Key)",
+    },
+    feature: {
+      en: "Use DeepSeek official OCR API and API Key",
+      zhCN: "使用 DeepSeek 的官方 OCR 接口和 API Key",
+    },
+    configuration: {
+      en: "Set your apiKey (DeepSeek API Key) in config",
+      zhCN: "修改 config 中的 apiKey 为自己的 DeepSeek API Key",
+    },
+    websiteName: "DeepSeek OCR API",
+    websiteUrl: "https://api-docs.deepseek.com/zh-cn/guides/ocr/",
   },
   {
     key: "ocrspace-plugin",

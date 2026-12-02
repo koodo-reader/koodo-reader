@@ -452,6 +452,23 @@ const TextToSpeech = () => {
     }
     return voiceList;
   };
+  const localizeVoiceGender = (item: any, displayName: string) => {
+    const genderSuffix = /(?:[\s\-–—]+)(female|male)$/i;
+    const suffixMatch = displayName.match(genderSuffix);
+    const gender = String(item.gender || suffixMatch?.[1] || "").toLowerCase();
+    const genderLabel =
+      gender === "female"
+        ? t("Female voice")
+        : gender === "male"
+          ? t("Male voice")
+          : "";
+    if (!genderLabel || !suffixMatch) {
+      return t(displayName);
+    }
+    return [t(displayName.replace(genderSuffix, "")), genderLabel]
+      .filter(Boolean)
+      .join(" - ");
+  };
   const renderVoiceLabel = (item: any) => {
     if (item.plugin === "official-ai-voice-plugin") {
       return [
@@ -464,7 +481,7 @@ const TextToSpeech = () => {
         .filter(Boolean)
         .join(" - ");
     }
-    return t(item.displayName || item.name);
+    return localizeVoiceGender(item, String(item.displayName || item.name));
   };
   const handleStartAudio = async () => {
     // 扫描版 PDF 没有文字层，未转为纯文本前无法朗读，
