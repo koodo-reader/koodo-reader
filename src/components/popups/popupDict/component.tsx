@@ -4,7 +4,6 @@ import React, { useEffect, useRef, useState } from "react";
 import "./popupDict.css";
 import {
   ConfigService,
-  HighlightUtil,
   KookitConfig,
   WordSyncManager,
 } from "../../../assets/lib/kookit-extra-browser.min";
@@ -29,7 +28,6 @@ import {
 import { chatStream } from "../../../utils/request/common";
 import { marked } from "marked";
 import { getIframeDoc } from "../../../utils/reader/docUtil";
-import { createNote } from "../../../utils/reader/noteUtil";
 import DictUtil from "../../../utils/file/dictUtil";
 import { getBuiltinDictionary } from "../../../utils/plugins/rendererRegistry";
 import type { PluginConfig } from "../../../utils/plugins/types";
@@ -41,8 +39,6 @@ import { useAppStore } from "../../../store/useAppStore";
 
 export interface PopupDictProps {
   isDockedRight: boolean;
-  chapter: string;
-  chapterDocIndex: number;
 }
 
 export interface PopupDictState {
@@ -73,18 +69,12 @@ const escapeHtml = (text: string) =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 
-const highlightUtil: any = new HighlightUtil(ConfigService);
-
 const PopupDict = (props: PopupDictProps) => {
   const originalText = useAppStore((s) => s.reader.originalText);
   const originalSentence = useAppStore((s) => s.reader.originalSentence);
   const plugins = useAppStore((s) => s.manager.plugins);
   const isAuthed = useAppStore((s) => s.manager.isAuthed);
   const currentBook = useAppStore((s) => s.book.currentBook);
-  const htmlBook = useAppStore((s) => s.reader.htmlBook);
-  const highlight = useAppStore((s) => s.reader.highlight);
-  const handleFetchNotes = useAppStore((s) => s.handleFetchNotes);
-  const handleNoteKey = useAppStore((s) => s.handleNoteKey);
   const handleOpenMenu = useAppStore((s) => s.handleOpenMenu);
   const handleMenuMode = useAppStore((s) => s.handleMenuMode);
   const handleSetting = useAppStore((s) => s.handleSetting);
@@ -115,8 +105,6 @@ const PopupDict = (props: PopupDictProps) => {
   const aiTextAccumulator = useRef<string>("");
   const updateInterval = useRef<ReturnType<typeof setInterval> | null>(null);
   const dictTextBoxRef = useRef<HTMLDivElement>(null);
-  // 写库是异步的，保存完成前重复点击会给同一个词写入多条相同的笔记
-  const isSavingNoteRef = useRef(false);
 
   const startUpdateInterval = () => {
     if (updateInterval.current) {
@@ -419,62 +407,6 @@ const PopupDict = (props: PopupDictProps) => {
 
   const handleLookUpRef = useLatest(handleLookUp);
 
-  const handleNoteClick = (event: Event) => {
-    handleNoteKey((event.target as any).dataset.key);
-    handleMenuMode("note");
-    handleOpenMenu(true);
-  };
-
-  const handleAddToNote = async () => {
-    if (isSavingNoteRef.current) return;
-    const current = stateRef.current;
-    const word = current.word.trim();
-    const htmlParts: string[] = [];
-    if (word) {
-      htmlParts.push(`<h1>${escapeHtml(word)}</h1>`);
-    }
-    if (current.dictText.trim()) {
-      htmlParts.push(current.dictText);
-    }
-    const aiAnswer = current.aiAnswer.trim();
-    if (aiAnswer) {
-      htmlParts.push(
-        `<h2>${escapeHtml(t("AI Encyclopedia"))}</h2>` +
-          (marked.parse(aiAnswer) as string)
-      );
-    }
-    const noteHtml = sanitizeUnsafeHtml(htmlParts.join("\n"));
-    if (!noteHtml) return;
-    isSavingNoteRef.current = true;
-    try {
-      const created = await createNote({
-        currentBook,
-        htmlBook,
-        chapterDocIndex: props.chapterDocIndex,
-        chapter: props.chapter,
-        color:
-          highlightUtil.formatHighlightValue(highlight) ||
-          "background-#FEF3CD",
-        t,
-        notes: noteHtml,
-        type: "html",
-        onNoteClick: handleNoteClick,
-        onSuccess: () => {
-          handleFetchNotes();
-          toast.success(t("Added successfully"));
-        },
-      });
-      if (!created) {
-        toast.error(t("Error happened"));
-      }
-    } catch (error) {
-      console.error(error);
-      toast.error(t("Error happened"));
-    } finally {
-      isSavingNoteRef.current = false;
-    }
-  };
-
   const handleCopyDict = () => {
     const word = stateRef.current.word.trim();
     const dictText = dictTextBoxRef.current?.innerText.trim() || "";
@@ -762,9 +694,6 @@ const PopupDict = (props: PopupDictProps) => {
           <div className="dict-button-container">
             <span className="dict-action-button" onClick={handleCopyDict}>
               <Trans>Copy</Trans>
-            </span>
-            <span className="dict-action-button" onClick={handleAddToNote}>
-              <Trans>Add to note</Trans>
             </span>
           </div>
         )}

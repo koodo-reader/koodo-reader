@@ -1,4 +1,4 @@
-import Note, { type NoteType } from "../../models/Note";
+import Note from "../../models/Note";
 import { isReadingRawPDF } from "../common";
 import DatabaseService from "../storage/databaseService";
 import {
@@ -18,41 +18,22 @@ export interface DigestParams {
   onSuccess?: () => void;
 }
 
-export interface NoteParams extends DigestParams {
-  notes: string;
-  type: NoteType;
-}
-
-// 创建高亮和笔记的入口有多处（弹出菜单的高亮选项、颜色面板、选区自动动作、
-// 词典弹窗），写库完成前弹窗还没关闭，重复点击会给同一段文字写入多条相同记录。
+// 创建高亮的入口有多处（弹出菜单的高亮选项、颜色面板、选区自动动作），
+// 写库完成前弹窗还没关闭，重复点击会给同一段文字写入多条完全相同的高亮。
 // 用单飞锁把并发请求合并成一条。
-let isCreatingNote = false;
+let isCreatingHighlight = false;
 
 export async function createHighlight(params: DigestParams): Promise<void> {
-  if (isCreatingNote) return;
-  isCreatingNote = true;
+  if (isCreatingHighlight) return;
+  isCreatingHighlight = true;
   try {
-    await createSelectionNote(params);
+    await createHighlightRecord(params);
   } finally {
-    isCreatingNote = false;
+    isCreatingHighlight = false;
   }
 }
 
-export async function createNote(params: NoteParams): Promise<boolean> {
-  if (isCreatingNote) return false;
-  isCreatingNote = true;
-  try {
-    return await createSelectionNote(params, params.notes, params.type);
-  } finally {
-    isCreatingNote = false;
-  }
-}
-
-async function createSelectionNote(
-  params: DigestParams,
-  notes: string = "",
-  type: NoteType = "text"
-): Promise<boolean> {
+async function createHighlightRecord(params: DigestParams): Promise<void> {
   const {
     currentBook,
     htmlBook,
@@ -63,7 +44,7 @@ async function createSelectionNote(
     onSuccess,
   } = params;
 
-  if (!htmlBook) return false;
+  if (!htmlBook) return;
 
   let bookKey = currentBook.key;
   let bookLocation = ConfigService.getObjectConfig(
@@ -87,7 +68,7 @@ async function createSelectionNote(
     text = doc.getSelection()?.toString() || "";
     if (text) break;
   }
-  if (!text) return false;
+  if (!text) return;
 
   text = text.replace(/\s\s/g, "");
   text = text.replace(/\r/g, "");
@@ -106,11 +87,10 @@ async function createSelectionNote(
     text,
     cfi,
     range,
-    notes,
+    "",
     percentage,
     color,
-    [],
-    type
+    []
   );
 
   await DatabaseService.saveRecord(highlight, "notes");
@@ -123,5 +103,4 @@ async function createSelectionNote(
   );
   noteSyncManager.syncNote(highlight, bookKey);
   onSuccess?.();
-  return true;
 }
