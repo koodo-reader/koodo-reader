@@ -456,7 +456,7 @@ const TextToSpeech = () => {
     if (item.plugin === "official-ai-voice-plugin") {
       return [
         item.provider,
-        item.isLimitedFree ? t("Limited free") : "",
+        item.isLimitedFree ? t("Free") : "",
         item.displayName || item.name,
         item.provider === "Azure" ? langToName(item.locale) : item.language,
         item.gender === "female" ? t("Female voice") : t("Male voice"),
