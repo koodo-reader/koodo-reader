@@ -30,7 +30,7 @@ import CollectionDetailDialog from "../../components/dialogs/collectionDetailDia
 import AddCollectionDialog from "../../components/dialogs/addCollectionDialog";
 import PopupNote from "../../components/popups/popupNote";
 import toast from "react-hot-toast";
-import { supportedFormats } from "../../utils/common";
+import { collectSupportedFiles, supportedFormats } from "../../utils/common";
 import {
   isBookDragEvent,
   isExternalFileDragEvent,
@@ -253,7 +253,19 @@ const Manager = () => {
             return new Promise((resolve) => {
               if (entry.isFile) {
                 (entry as FileSystemFileEntry).file(
-                  (file) => resolve([file]),
+                  (file) => {
+                    // Electron 32+ 移除了 File.path，webUtils 是取回真实
+                    // 磁盘路径的唯一途径，目录遍历得到的 File 同样适用。
+                    if (window.electronAPI?.getPathForFile) {
+                      try {
+                        file.path =
+                          window.electronAPI.getPathForFile(file) || file.path;
+                      } catch (error) {
+                        console.error(error);
+                      }
+                    }
+                    resolve([file]);
+                  },
                   () => resolve([])
                 );
               } else if (entry.isDirectory) {
@@ -287,9 +299,40 @@ const Manager = () => {
               }
             });
           };
-          const items = e.dataTransfer.items;
           let allFiles: File[] = [];
-          if (items && items.length > 0) {
+          // Electron 32+ 移除了 File.path，必须用 webUtils 从原始拖拽数据里
+          // 取回磁盘路径；拖进来的文件夹在 DataTransfer.files 里是一个 size
+          // 为 0 的占位 File，同样能解析出路径，交给主进程的 fs 展开即可，
+          // 避免目录里的 File 丢失路径。
+          const canResolvePath = Boolean(window.electronAPI?.getPathForFile);
+          if (canResolvePath) {
+            const fs = window.electronAPI.fs;
+            const path = window.electronAPI.path;
+            const filePaths = new Set<string>();
+            for (const file of Array.from(e.dataTransfer.files)) {
+              try {
+                const filePath = window.electronAPI.getPathForFile(file);
+                if (!filePath) continue;
+                if (fs.statSync(filePath).isDirectory) {
+                  collectSupportedFiles(fs, path, filePath).forEach((item) =>
+                    filePaths.add(item)
+                  );
+                } else {
+                  filePaths.add(filePath);
+                }
+              } catch (error) {
+                console.error(error);
+              }
+            }
+            allFiles = Array.from(filePaths).map((filePath) => {
+              const fileName = window.electronAPI.path.basename(filePath);
+              const file = new File([], fileName);
+              file.path = filePath;
+              return file;
+            });
+          }
+          const items = e.dataTransfer.items;
+          if (allFiles.length === 0 && items && items.length > 0) {
             const entries: FileSystemEntry[] = [];
             for (let i = 0; i < items.length; i++) {
               const entry = items[i].webkitGetAsEntry();

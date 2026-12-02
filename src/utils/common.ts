@@ -91,7 +91,15 @@ export const calculateFileMD5 = (file: File): Promise<string> => {
         window.electronAPI.crypto
           .fileMd5(filePath)
           .then(resolve)
-          .catch(() => {
+          .catch((error) => {
+            // Path-only placeholders (new File([], name)) hold no bytes, so a
+            // FileReader fallback would hash empty content and store a bogus
+            // digest. Report the disk hashing error instead; files with real
+            // in-memory bytes keep the fallback.
+            if (file.slice().size === 0) {
+              reject(error);
+              return;
+            }
             const reader = new FileReader();
             reader.onload = (event) => {
               const arrayBuffer = event.target?.result as ArrayBuffer;
@@ -2615,6 +2623,50 @@ export const isUndockedPopupBoxOpen = (
     viewArea.isOpenMenu &&
     POPUP_BOX_MODES.includes(viewArea.menuMode)
   );
+};
+
+// 阅读器顶栏设置弹窗内的原生 <select> 会弹出浏览器原生选项列表。列表是独立的
+// 原生窗口，选项超出弹窗范围后鼠标移入选项，页面会收到由弹窗容器补发的
+// mouseleave，导致弹窗在选择过程中被自动关闭。这里记录「原生下拉列表正在
+// 交互」，期间忽略由 mouseleave 触发的关闭请求，选择完成后恢复自动关闭。
+const NATIVE_SELECT_CHANGE_BUFFER = 300;
+let isNativeSelectInteracting = false;
+let nativeSelectChangeTimer: ReturnType<typeof setTimeout> | null = null;
+
+export const resetNativeSelectGuard = () => {
+  isNativeSelectInteracting = false;
+  if (nativeSelectChangeTimer) {
+    clearTimeout(nativeSelectChangeTimer);
+    nativeSelectChangeTimer = null;
+  }
+};
+
+// 原生下拉列表交互期间，弹窗不跟随 mouseleave 自动关闭
+export const shouldKeepSettingDialogOpen = () => isNativeSelectInteracting;
+
+// 在阅读器挂载时绑定：按下 <select> 开启保护，选择完成或点击其他位置后解除
+export const bindNativeSelectGuard = () => {
+  const handleMouseDown = (event: MouseEvent) => {
+    resetNativeSelectGuard();
+    isNativeSelectInteracting = !!(
+      event.target as HTMLElement | null
+    )?.closest?.("select");
+  };
+  // change 事件与随后补发的 mouseleave 之间没有固定顺序，留一段缓冲再恢复
+  const handleChange = () => {
+    if (nativeSelectChangeTimer) clearTimeout(nativeSelectChangeTimer);
+    nativeSelectChangeTimer = setTimeout(
+      resetNativeSelectGuard,
+      NATIVE_SELECT_CHANGE_BUFFER
+    );
+  };
+  document.addEventListener("mousedown", handleMouseDown, true);
+  document.addEventListener("change", handleChange, true);
+  return () => {
+    document.removeEventListener("mousedown", handleMouseDown, true);
+    document.removeEventListener("change", handleChange, true);
+    resetNativeSelectGuard();
+  };
 };
 // PPTX/PPT/XPS/OXPS/DjVu/OFD 复用漫画结构渲染，暂不支持笔记和高亮
 export const isFixedLayoutBook = (book: Book) => {

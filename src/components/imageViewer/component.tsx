@@ -22,6 +22,7 @@ export interface ImageViewerProps {
 
 export interface ImageViewerStates {
   isShowImage: boolean;
+  isShowOperation: boolean;
   imageRatio: string;
   imageName: string;
   zoomIndex: number;
@@ -50,6 +51,7 @@ const ImageViewer = (props: ImageViewerProps) => {
   const { t } = useTranslation();
   const [state, setState] = useState<ImageViewerStates>({
     isShowImage: false,
+    isShowOperation: true,
     imageRatio: "horizontal",
     imageName: "",
     zoomIndex: 0,
@@ -63,6 +65,7 @@ const ImageViewer = (props: ImageViewerProps) => {
   const lockRef = useRef(false);
   const previewRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
+  const thumbnailStripRef = useRef<HTMLDivElement>(null);
 
   const showAt = useCallback((index: number, list?: string[]) => {
     const targetList = list ?? stateRef.current.imageList;
@@ -152,6 +155,7 @@ const ImageViewer = (props: ImageViewerProps) => {
     setState((prev) => ({
       ...prev,
       isShowImage: false,
+      isShowOperation: true,
       imageList: [],
       currentIndex: 0,
       zoomIndex: 0,
@@ -177,7 +181,9 @@ const ImageViewer = (props: ImageViewerProps) => {
 
       if (
         !isPrevPageKey(keyEvent, readerMode) &&
-        !isNextPageKey(keyEvent, readerMode)
+        !isNextPageKey(keyEvent, readerMode) &&
+        keyEvent.keyCode !== 37 &&
+        keyEvent.keyCode !== 39
       ) {
         return;
       }
@@ -185,7 +191,9 @@ const ImageViewer = (props: ImageViewerProps) => {
       keyEvent.preventDefault();
       keyEvent.stopPropagation();
       keyEvent.stopImmediatePropagation();
-      await shiftImage(isPrevPageKey(keyEvent, readerMode) ? -1 : 1);
+      await shiftImage(
+        keyEvent.keyCode === 37 || isPrevPageKey(keyEvent, readerMode) ? -1 : 1
+      );
     },
     [hideImage, shiftImage, readerMode]
   );
@@ -301,6 +309,18 @@ const ImageViewer = (props: ImageViewerProps) => {
     };
   }, [bindDocEvents, handleKeyDown, onRendered]);
 
+  useEffect(() => {
+    const strip = thumbnailStripRef.current;
+    const active = strip?.children[state.currentIndex] as
+      | HTMLElement
+      | undefined;
+    if (!strip || !active) return;
+    strip.scrollTo({
+      left: active.offsetLeft - (strip.clientWidth - active.clientWidth) / 2,
+      behavior: "smooth",
+    });
+  }, [state.currentIndex, state.isShowImage]);
+
   const handleZoomIn = () => {
     const image: any = imageRef.current;
     if (!image) return;
@@ -381,30 +401,28 @@ const ImageViewer = (props: ImageViewerProps) => {
       tabIndex={-1}
       style={isShowImage ? {} : { display: "none" }}
     >
-      <div
-        className="image-background"
-        style={isShowImage ? { backgroundColor: "rgba(0,0,0,0.8)" } : {}}
-        onClick={hideImage}
-      />
+      <div className="image-background" onClick={hideImage} />
       {isShowImage && (
         <>
-          <div
-            className="image-nav image-nav-prev"
-            onClick={(e) => {
-              e.stopPropagation();
-              shiftImage(-1);
-            }}
-          >
-            <span className="icon-dropdown image-nav-prev-icon" />
-          </div>
-          <div
-            className="image-nav image-nav-next"
-            onClick={(e) => {
-              e.stopPropagation();
-              shiftImage(1);
-            }}
-          >
-            <span className="icon-dropdown image-nav-next-icon" />
+          <div className="image-bottom-bar">
+            <div className="image-thumbnails" ref={thumbnailStripRef}>
+              {state.imageList.map((url, index) => (
+                <img
+                  key={index}
+                  className={
+                    index === state.currentIndex
+                      ? "image-thumbnail image-thumbnail-active"
+                      : "image-thumbnail"
+                  }
+                  src={url}
+                  alt=""
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    showAt(index);
+                  }}
+                />
+              ))}
+            </div>
           </div>
         </>
       )}
@@ -416,7 +434,13 @@ const ImageViewer = (props: ImageViewerProps) => {
           style={{ width: "60vw" }}
         />
       </div>
-      <div className="image-operation">
+      <div
+        className={
+          state.isShowOperation
+            ? "image-operation"
+            : "image-operation image-operation-hide"
+        }
+      >
         <span
           className="icon-zoom-in zoom-in-icon"
           onClick={() => {
@@ -453,6 +477,29 @@ const ImageViewer = (props: ImageViewerProps) => {
             handleCounterClock();
           }}
         ></span>
+        <span
+          className="icon-dropdown image-operation-toggle"
+          title={t("Collapse")}
+          style={{ fontSize: "13px" }}
+          onClick={(e) => {
+            e.stopPropagation();
+            setState((prev) => ({ ...prev, isShowOperation: false }));
+          }}
+        />
+      </div>
+      <div
+        className={
+          state.isShowOperation
+            ? "image-operation-trigger"
+            : "image-operation-trigger image-operation-trigger-show"
+        }
+        title={t("Expand")}
+        onClick={(e) => {
+          e.stopPropagation();
+          setState((prev) => ({ ...prev, isShowOperation: true }));
+        }}
+      >
+        <span className="icon-dropdown image-operation-trigger-icon" />
       </div>
     </div>
   );
