@@ -25,6 +25,11 @@ const store = new Store();
 const fs = require("fs");
 const fsExtra = require("fs-extra");
 const nodeCrypto = require("crypto");
+const {
+  createReaderFileAccess,
+  getDirSize,
+  normalizeFileData,
+} = require("./src/utils/main/fs-util");
 const yauzl = require("yauzl");
 const tarStream = require("tar-stream"); 
 const {
@@ -72,29 +77,6 @@ const configDir = app.getPath("userData");
 const dirPath = path.join(configDir, "uploads");
 // 数据目录（即渲染进程的 getStorageLocation，见 "storage-location"）
 const dataPath = path.join(dirPath, "data");
-// 递归计算目录大小（字节），不存在或出错时返回 0
-const getDirSize = (targetPath) => {
-  if (!fs.existsSync(targetPath)) {
-    return 0;
-  }
-  try {
-    const stat = fs.statSync(targetPath);
-    if (stat.isFile()) {
-      return stat.size;
-    }
-    const entries = fs.readdirSync(targetPath, { withFileTypes: true });
-    return entries.reduce((total, entry) => {
-      const entryPath = path.join(targetPath, entry.name);
-      if (entry.isDirectory()) {
-        return total + getDirSize(entryPath);
-      }
-      return total + (fs.statSync(entryPath).size || 0);
-    }, 0);
-  } catch (error) {
-    console.error("Error calculating directory size:", error);
-    return 0;
-  }
-};
 // 听书缓存目录
 const getTTSCacheDirPath = () => path.join(dirPath, "tts");
 // 临时缓存目录：漫画解包、OCR 结果、整页翻译缓存与书籍导入临时文件
@@ -155,6 +137,17 @@ let mainView;
 let readerWindowReadyToClose = false;
 // 透明窗口的 isFullScreen() 在 Windows 上始终返回 false，无法用来判断是否全屏
 let readerWindowIsFullScreen = false;
+// 阅读器窗口（以及“在主窗口打开图书”时的 WebContentsView）只允许在应用
+// 数据目录/当前书库目录内读写；build/lib 和当前书籍文件只读。主窗口本身
+// 不受影响。具体实现见 src/utils/main/fs-util.js。
+const readerFileAccess = createReaderFileAccess({
+  dataRoot: dirPath,
+  appPath: app.getAppPath(),
+  homePath: os.homedir(),
+  platform: process.platform,
+  isTrustedSender: (sender) =>
+    Boolean(mainWin && sender === mainWin.webContents),
+});
 let chatWindow;
 let dbConnection = {};
 let syncUtilCache = {};
@@ -736,78 +729,12 @@ const createMainWin = () => {
       { 0: "info", 1: "info", 2: "warn", 3: "error" }[level] || "info";
     log[lvl](`[Renderer] ${message}`);
   });
-  //cancel-download-app
-  const normalizeFileData = (value) => {
-    if (value instanceof Uint8Array) return Buffer.from(value);
-    if (value instanceof ArrayBuffer) return Buffer.from(value);
-    if (ArrayBuffer.isView(value)) {
-      return Buffer.from(value.buffer, value.byteOffset, value.byteLength);
-    }
-    return value;
-  };
-  const runFileCommand = (args) => {
-    if (!args || typeof args.operation !== "string") {
-      throw new TypeError("Invalid file operation");
-    }
-    const operation = args.operation;
-    const filePath = args.path === undefined ? undefined : args.path;
-    switch (operation) {
-      case "exists":
-        return fs.existsSync(filePath);
-      case "mkdir":
-        return fs.mkdirSync(filePath, args.options || {});
-      case "read":
-        return fs.readFileSync(filePath, args.options);
-      case "write":
-        return fs.writeFileSync(
-          filePath,
-          normalizeFileData(args.data),
-          args.options
-        );
-      case "append":
-        return fs.appendFileSync(
-          filePath,
-          normalizeFileData(args.data),
-          args.options
-        );
-      case "readdir": {
-        const entries = fs.readdirSync(filePath, args.options || {});
-        return args.options && args.options.withFileTypes
-          ? entries.map((entry) => ({
-              name: entry.name,
-              isFile: entry.isFile(),
-              isDirectory: entry.isDirectory(),
-            }))
-          : entries;
-      }
-      case "stat": {
-        const stat = fs.statSync(filePath);
-        return {
-          size: stat.size,
-          mtimeMs: stat.mtimeMs,
-          isFile: stat.isFile(),
-          isDirectory: stat.isDirectory(),
-        };
-      }
-      case "unlink":
-        return fs.unlinkSync(filePath);
-      case "copyFile":
-        return fs.copyFileSync(args.source, args.destination);
-      case "rename":
-        return fs.renameSync(args.source, args.destination);
-      case "rm":
-        return fs.rmSync(filePath, args.options || {});
-      case "emptyDir":
-        return fsExtra.emptyDirSync(filePath);
-      case "copy":
-        return fsExtra.copy(args.source, args.destination);
-      default:
-        throw new Error(`Unsupported file operation: ${operation}`);
-    }
-  };
   ipcMain.on("file-command-sync", (event, args) => {
     try {
-      event.returnValue = { ok: true, value: runFileCommand(args) };
+      event.returnValue = {
+        ok: true,
+        value: readerFileAccess.runCommand(args, event && event.sender),
+      };
     } catch (error) {
       event.returnValue = {
         ok: false,
@@ -819,7 +746,9 @@ const createMainWin = () => {
       };
     }
   });
-  ipcMain.handle("file-command", async (event, args) => runFileCommand(args));
+  ipcMain.handle("file-command", async (event, args) =>
+    readerFileAccess.runCommand(args, event && event.sender)
+  );
   ipcMain.on("node-command-sync", (event, args) => {
     try {
       if (!args || typeof args.operation !== "string") {
@@ -1102,6 +1031,7 @@ const createMainWin = () => {
         ...getReaderWindowChromeOptions(isMergeWord),
         backgroundColor: isMergeWord ? undefined : getAppBackgroundColor(),
       });
+      readerFileAccess.register(readerWindow.webContents, config, event.sender);
       readerWindow.webContents.on(
         "console-message",
         (_event, level, message) => {
@@ -1136,6 +1066,7 @@ const createMainWin = () => {
         transparent: isMergeWord === "yes" ? true : false,
         backgroundColor: isMergeWord ? undefined : getAppBackgroundColor(),
       });
+      readerFileAccess.register(readerWindow.webContents, config, event.sender);
       readerWindow.webContents.on(
         "console-message",
         (_event, level, message) => {
@@ -1426,10 +1357,15 @@ const createMainWin = () => {
     return pathToFileURL(audioPath).toString();
   });
   ipcMain.handle("select-path", async (event) => {
-    var path = await dialog.showOpenDialog({
+    var result = await dialog.showOpenDialog({
       properties: ["openDirectory"],
     });
-    return path.filePaths[0];
+    const selected = result.filePaths[0];
+    // A native dialog selection is an explicit user grant. This keeps reader
+    // settings (export/backup/sync/Markdown folder, change storage) working
+    // without opening arbitrary paths to the renderer.
+    if (selected) readerFileAccess.grant(event.sender, selected, true);
+    return selected;
   });
   ipcMain.handle("select-file", async (event, config) => {
     const multiple = !!(config && config.multiple);
@@ -1440,7 +1376,13 @@ const createMainWin = () => {
       dialogOptions.filters = config.filters;
     }
     var result = await dialog.showOpenDialog(dialogOptions);
-    return multiple ? result.filePaths : result.filePaths[0];
+    const selectedFiles = Array.isArray(result.filePaths)
+      ? result.filePaths
+      : [];
+    for (const filePath of selectedFiles) {
+      if (filePath) readerFileAccess.grant(event.sender, filePath, false);
+    }
+    return multiple ? selectedFiles : selectedFiles[0];
   });
   // 「覆盖」翻页动画：截取阅读区域当前画面，交给渲染进程做滑出动画
   ipcMain.handle("capture-reader-page", async (event, rect) => {
@@ -1593,11 +1535,15 @@ const createMainWin = () => {
     if (result.canceled || !Array.isArray(result.filePaths)) {
       return [];
     }
-    return result.filePaths.filter(
+    const filePaths = result.filePaths.filter(
       (filePath) =>
         typeof filePath === "string" &&
         ["csv", "json"].includes(filePath.split(".").pop().toLowerCase())
     );
+    for (const filePath of filePaths) {
+      readerFileAccess.grant(event.sender, filePath, false);
+    }
+    return filePaths;
   });
 
   ipcMain.handle("select-zip-file", async (event, config) => {
@@ -1610,6 +1556,7 @@ const createMainWin = () => {
       return "";
     } else {
       const filePath = result.filePaths[0];
+      if (filePath) readerFileAccess.grant(event.sender, filePath, false);
       return filePath;
     }
   });
@@ -1663,6 +1610,9 @@ const createMainWin = () => {
     } else {
       const filePaths = result.filePaths;
       console.info("Selected file path:", filePaths);
+      for (const filePath of filePaths) {
+        readerFileAccess.grant(event.sender, filePath, false);
+      }
       return filePaths;
     }
   });
@@ -2198,6 +2148,7 @@ const createMainWin = () => {
   ipcMain.handle("new-tab", (event, config) => {
     if (mainWin) {
       mainView = new WebContentsView(options);
+      readerFileAccess.register(mainView.webContents, config, event.sender);
       hardenAppContents(mainView.webContents);
       mainWin.contentView.addChildView(mainView);
       let { width, height } = mainWin.getContentBounds();
@@ -2315,6 +2266,7 @@ const createMainWin = () => {
       console.info(powerSaveBlocker.isStarted(id));
     }
     if (readerWindow && !readerWindow.isDestroyed()) {
+      const previousReaderContents = readerWindow.webContents;
       readerWindowReadyToClose = true;
       readerWindow.close();
       const currentIsMergeWord = store.get("isMergeWord") === "yes";
@@ -2338,6 +2290,10 @@ const createMainWin = () => {
       }
       readerWindow = new BrowserWindow(options);
       readerWindowIsFullScreen = false;
+      readerFileAccess.copyRoots(
+        previousReaderContents,
+        readerWindow.webContents
+      );
       hardenAppContents(readerWindow.webContents);
       bindReaderWindowState(readerWindow);
       if (store.get("isAlwaysOnTop") === "yes") {

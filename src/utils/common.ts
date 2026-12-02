@@ -2414,7 +2414,10 @@ export const clearComicTemp = () => {
   try {
     const fs = window.electronAPI.fs;
     const path = window.electronAPI.path;
-    const base = path.join(path.dirname(getStorageLocation() || ""), "comic");
+    // 主进程解压漫画到 userData/uploads/comic（dirPath/comic），
+    // 不是 dirname(storageLocation)/comic；自定义书库时后者可能在允许目录外。
+    const dirPath = window.electronAPI.sendSync("user-data", "ping");
+    const base = path.join(dirPath, "comic");
     if (fs.existsSync(base)) {
       fs.rmSync(base, { recursive: true, force: true });
     }
