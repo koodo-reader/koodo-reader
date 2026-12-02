@@ -505,24 +505,27 @@ const ImageViewer = (props: ImageViewerProps) => {
         <span
           className="icon-dropdown image-operation-toggle"
           title={t("Collapse")}
+          style={{ fontSize: "13px" }}
           onClick={(e) => {
             e.stopPropagation();
             setState((prev) => ({ ...prev, isShowOperation: false }));
           }}
         />
       </div>
-      {!state.isShowOperation && (
-        <div
-          className="image-operation-trigger"
-          title={t("Expand")}
-          onClick={(e) => {
-            e.stopPropagation();
-            setState((prev) => ({ ...prev, isShowOperation: true }));
-          }}
-        >
-          <span className="icon-dropdown image-operation-trigger-icon" />
-        </div>
-      )}
+      <div
+        className={
+          state.isShowOperation
+            ? "image-operation-trigger"
+            : "image-operation-trigger image-operation-trigger-show"
+        }
+        title={t("Expand")}
+        onClick={(e) => {
+          e.stopPropagation();
+          setState((prev) => ({ ...prev, isShowOperation: true }));
+        }}
+      >
+        <span className="icon-dropdown image-operation-trigger-icon" />
+      </div>
     </div>
   );
 };

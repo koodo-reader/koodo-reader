@@ -32,7 +32,7 @@
   position: fixed;
   right: 20px;
   top: 50%;
-  transform: translateY(-50%);
+  transform: translate(0, -50%) scale(1);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -45,6 +45,10 @@
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.22);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  transition:
+    transform 0.26s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.18s ease-out;
+  transition-delay: 0.06s;
 }
 .zoom-in-icon,
 .zoom-out-icon,
@@ -69,13 +73,18 @@
   transform: rotate(-90deg);
 }
 .image-operation.image-operation-hide {
-  display: none;
+  transform: translate(calc(100% + 20px), -50%) scale(0.92);
+  opacity: 0;
+  pointer-events: none;
+  transition-delay: 0s;
 }
 .image-operation-trigger {
   position: fixed;
   right: 0;
   top: 50%;
-  transform: translateY(-50%);
+  transform: translate(100%, -50%);
+  opacity: 0;
+  pointer-events: none;
   width: 26px;
   height: 56px;
   display: flex;
@@ -92,7 +101,17 @@
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.22);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  transition: background-color 0.15s;
+  transition:
+    transform 0.26s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.18s ease-out,
+    background-color 0.15s ease;
+  transition-delay: 0s;
+}
+.image-operation-trigger.image-operation-trigger-show {
+  transform: translate(0, -50%);
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 0.08s, 0.08s, 0s;
 }
 .image-operation-trigger:hover {
   background-color: #4a4a4e;
