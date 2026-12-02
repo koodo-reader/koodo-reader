@@ -16,6 +16,7 @@
   min-width: 100%;
   min-height: 100%;
   box-sizing: border-box;
+  padding-bottom: 120px;
   position: relative;
   z-index: 2;
   pointer-events: none;
@@ -28,8 +29,12 @@
 }
 .image-operation {
   position: fixed;
-  left: calc(50% - 200px);
-  bottom: 30px;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   font-size: 25px;
   z-index: 10;
   background-color: rgba(0, 0, 0, 0.3);
@@ -42,7 +47,7 @@
 .save-icon,
 .clockwise-icon,
 .counterclockwise-icon {
-  margin: 20px;
+  margin: 12px 10px;
   cursor: pointer;
   opacity: 0.5;
 }
@@ -61,29 +66,62 @@
   left: 0px;
   z-index: 1;
 }
+.image-bottom-bar {
+  position: fixed;
+  left: 20px;
+  right: 100px;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 10;
+}
+.image-thumbnails {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 8px;
+  border-radius: 12px;
+  background-color: rgba(0, 0, 0, 0.55);
+}
+.image-thumbnail {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  object-fit: cover;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  opacity: 0.6;
+  cursor: pointer;
+}
+.image-thumbnail:hover,
+.image-thumbnail-active {
+  opacity: 1;
+}
+.image-thumbnail-active {
+  border-color: #fff;
+}
 .image-nav {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  position: fixed;
-  top: 50%;
-  margin-top: -22px;
   font-size: 22px;
   cursor: pointer;
   opacity: 0.6;
   display: flex;
   justify-content: center;
   align-items: center;
+  flex-shrink: 0;
   z-index: 10;
   color: #fff;
   background-color: rgba(0, 0, 0, 0.55);
   pointer-events: auto;
-}
-.image-nav-prev {
-  left: 20px;
-}
-.image-nav-next {
-  right: 20px;
 }
 .image-nav:hover {
   opacity: 1;
