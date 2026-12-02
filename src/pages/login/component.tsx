@@ -40,7 +40,7 @@ import illustration1 from "../../assets/images/illustration1.png";
 import background2 from "../../assets/images/background2.png";
 import illustration2 from "../../assets/images/illustration2.png";
 import background3 from "../../assets/images/background3.png";
-import mobileQrZh from "../../assets/images/mobile-qr-zh.png";
+import mobileQrCn from "../../assets/images/mobile-qr-cn.png";
 import mobileQr from "../../assets/images/mobile-qr.png";
 import { useAppStore } from "../../store/useAppStore";
 
@@ -639,12 +639,7 @@ const Login = () => {
             </div>
             <div className="login-mobile-container">
               <img
-                src={
-                  ConfigService.getReaderConfig("lang") &&
-                  ConfigService.getReaderConfig("lang").startsWith("zh")
-                    ? mobileQrZh
-                    : mobileQr
-                }
+                src={state.serverRegion === "china" ? mobileQrCn : mobileQr}
                 alt="logo"
                 className="login-mobile-qr"
                 style={{
