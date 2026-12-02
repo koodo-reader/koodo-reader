@@ -227,7 +227,16 @@ const ImportLocal = (props: ImportLocalProps) => {
       writable: true,
       configurable: true,
     });
-    let md5 = await calculateFileMD5(tempFile);
+    let md5 = "";
+    try {
+      md5 = await calculateFileMD5(tempFile);
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
+      console.error(error);
+      toast.error(t("Import failed") + ": " + fileName + " - " + errorMessage);
+      return;
+    }
 
     let repeatBook: BookModel | null = await BookUtil.getBookByMd5(md5);
     if (repeatBook) {
@@ -394,7 +403,19 @@ const ImportLocal = (props: ImportLocalProps) => {
 
   const getMd5WithBrowser = async (file: File) => {
     return new Promise<void>(async (resolve) => {
-      const md5 = await calculateFileMD5(file);
+      let md5 = "";
+      try {
+        md5 = await calculateFileMD5(file);
+      } catch (error) {
+        const errorMessage =
+          error instanceof Error ? error.message : String(error);
+        console.error(error);
+        toast.error(
+          t("Import failed") + ": " + file.name + " - " + errorMessage,
+          { duration: 4000 }
+        );
+        return resolve();
+      }
       if (!md5) {
         console.error("md5 error", file.name);
         toast.error(t("Import failed") + ": " + file.name, {
