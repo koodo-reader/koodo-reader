@@ -8,6 +8,7 @@
   overflow: auto;
   z-index: 50;
   outline: none;
+  background-color: rgba(30, 30, 36, 0.28);
 }
 .image-content {
   display: flex;
@@ -35,28 +36,61 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  font-size: 25px;
+  gap: 2px;
   z-index: 10;
-  background-color: rgba(0, 0, 0, 0.3);
-
-  padding: 10px;
-  border-radius: 20px;
+  padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 24px;
+  background-color: rgba(54, 54, 58, 0.94);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 .zoom-in-icon,
 .zoom-out-icon,
 .save-icon,
 .clockwise-icon,
 .counterclockwise-icon {
-  margin: 12px 10px;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  font-size: 20px;
+  color: #fff;
+  opacity: 0.82;
   cursor: pointer;
-  opacity: 0.5;
+  transition:
+    background-color 0.15s,
+    opacity 0.15s;
 }
-.zoom-in-icon:hover,
-.zoom-out-icon:hover,
-.save-icon:hover,
-.clockwise-icon:hover,
-.counterclockwise-icon:hover {
+.image-operation > span:nth-child(3),
+.image-operation > span:nth-child(5) {
+  margin-top: 9px;
+}
+.image-operation > span:nth-child(3)::after,
+.image-operation > span:nth-child(5)::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 22px;
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.18);
+  transform: translateX(-50%);
+}
+.zoom-in-icon,
+.zoom-out-icon,
+.save-icon,
+.clockwise-icon,
+.counterclockwise-icon {
   opacity: 1;
+  background-color: rgba(255, 255, 255, 0.14);
+  border-radius: 25px;
+  font-size: 15px;
+  margin-bottom: 6px;
 }
 .image-background {
   width: 100%;
@@ -65,6 +99,35 @@
   top: 0px;
   left: 0px;
   z-index: 1;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.86),
+    rgba(247, 247, 250, 0.72)
+  );
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+}
+.image-close {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  font-size: 20px;
+  color: #3a3a3f;
+  cursor: pointer;
+  border: 1px solid rgba(54, 54, 58, 0.08);
+  border-radius: 12px;
+  background-color: rgba(54, 54, 58, 0.1);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+  transition: background-color 0.15s;
+}
+.image-close:hover {
+  background-color: rgba(54, 54, 58, 0.18);
 }
 .image-bottom-bar {
   position: fixed;
@@ -73,12 +136,13 @@
   bottom: 20px;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 12px;
   z-index: 10;
 }
 .image-thumbnails {
   position: relative;
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -86,8 +150,12 @@
   overflow-x: auto;
   overflow-y: hidden;
   padding: 8px;
-  border-radius: 12px;
-  background-color: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(54, 54, 58, 0.12);
+  border-radius: 16px;
+  background-color: rgba(255, 255, 255, 0.62);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 .image-thumbnail {
   width: 64px;
@@ -97,35 +165,45 @@
   object-fit: cover;
   border: 2px solid transparent;
   border-radius: 6px;
-  opacity: 0.6;
+  opacity: 0.72;
   cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  transition:
+    opacity 0.15s,
+    border-color 0.15s;
 }
 .image-thumbnail:hover,
 .image-thumbnail-active {
   opacity: 1;
 }
 .image-thumbnail-active {
-  border-color: #fff;
+  border-color: #3a3a3f;
 }
 .image-nav {
   width: 44px;
   height: 44px;
-  border-radius: 50%;
+  border-radius: 12px;
   font-size: 22px;
   cursor: pointer;
-  opacity: 0.6;
+  opacity: 0.85;
   display: flex;
   justify-content: center;
   align-items: center;
   flex-shrink: 0;
   z-index: 10;
   color: #fff;
-  background-color: rgba(0, 0, 0, 0.55);
+  background-color: rgba(54, 54, 58, 0.94);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   pointer-events: auto;
+  transition:
+    background-color 0.15s,
+    opacity 0.15s;
 }
 .image-nav:hover {
   opacity: 1;
-  background-color: rgba(0, 0, 0, 0.8);
+  background-color: #4a4a4e;
 }
 .image-nav-prev-icon {
   display: inline-block;

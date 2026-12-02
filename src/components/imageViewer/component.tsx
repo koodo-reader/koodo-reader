@@ -396,50 +396,57 @@ const ImageViewer = (props: ImageViewerProps) => {
       tabIndex={-1}
       style={isShowImage ? {} : { display: "none" }}
     >
-      <div
-        className="image-background"
-        style={isShowImage ? { backgroundColor: "rgba(0,0,0,0.8)" } : {}}
-        onClick={hideImage}
-      />
+      <div className="image-background" onClick={hideImage} />
       {isShowImage && (
-        <div className="image-bottom-bar">
+        <>
           <div
-            className="image-nav image-nav-prev"
+            className="image-close"
             onClick={(e) => {
               e.stopPropagation();
-              shiftImage(-1);
+              hideImage(e);
             }}
           >
-            <span className="icon-dropdown image-nav-prev-icon" />
+            <span className="icon-close" />
           </div>
-          <div className="image-thumbnails" ref={thumbnailStripRef}>
-            {state.imageList.map((url, index) => (
-              <img
-                key={index}
-                className={
-                  index === state.currentIndex
-                    ? "image-thumbnail image-thumbnail-active"
-                    : "image-thumbnail"
-                }
-                src={url}
-                alt=""
-                onClick={(e) => {
-                  e.stopPropagation();
-                  showAt(index);
-                }}
-              />
-            ))}
+          <div className="image-bottom-bar">
+            <div
+              className="image-nav image-nav-prev"
+              onClick={(e) => {
+                e.stopPropagation();
+                shiftImage(-1);
+              }}
+            >
+              <span className="icon-dropdown image-nav-prev-icon" />
+            </div>
+            <div className="image-thumbnails" ref={thumbnailStripRef}>
+              {state.imageList.map((url, index) => (
+                <img
+                  key={index}
+                  className={
+                    index === state.currentIndex
+                      ? "image-thumbnail image-thumbnail-active"
+                      : "image-thumbnail"
+                  }
+                  src={url}
+                  alt=""
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    showAt(index);
+                  }}
+                />
+              ))}
+            </div>
+            <div
+              className="image-nav image-nav-next"
+              onClick={(e) => {
+                e.stopPropagation();
+                shiftImage(1);
+              }}
+            >
+              <span className="icon-dropdown image-nav-next-icon" />
+            </div>
           </div>
-          <div
-            className="image-nav image-nav-next"
-            onClick={(e) => {
-              e.stopPropagation();
-              shiftImage(1);
-            }}
-          >
-            <span className="icon-dropdown image-nav-next-icon" />
-          </div>
-        </div>
+        </>
       )}
       <div className="image-content">
         <img
