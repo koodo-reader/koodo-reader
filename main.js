@@ -153,6 +153,8 @@ let mainView;
 //multi tab
 // let mainViewList = []
 let readerWindowReadyToClose = false;
+// 透明窗口的 isFullScreen() 在 Windows 上始终返回 false，无法用来判断是否全屏
+let readerWindowIsFullScreen = false;
 let chatWindow;
 let dbConnection = {};
 let syncUtilCache = {};
@@ -1093,6 +1095,7 @@ const createMainWin = () => {
     if (readerWindow) {
       readerWindowList.push(readerWindow);
     }
+    readerWindowIsFullScreen = false;
     if (isAutoFullscreen === "yes" || isAutoMaximize === "yes") {
       readerWindow = new BrowserWindow({
         ...options,
@@ -1110,6 +1113,7 @@ const createMainWin = () => {
       readerWindow.loadURL(url);
       if (isAutoFullscreen === "yes") {
         readerWindow.setFullScreen(true);
+        readerWindowIsFullScreen = true;
       } else if (isAutoMaximize === "yes") {
         readerWindow.maximize();
       }
@@ -2261,11 +2265,17 @@ const createMainWin = () => {
   ipcMain.handle("enter-fullscreen", () => {
     if (readerWindow) {
       readerWindow.setFullScreen(true);
+      readerWindowIsFullScreen = true;
       console.info("enter full");
     }
   });
   ipcMain.handle("exit-fullscreen", () => {
     if (readerWindow && !readerWindow.isDestroyed()) {
+      // 非全屏的透明窗口（摸鱼模式）调用 setFullScreen(false)，
+      // Windows 会把它还原到 (0,0) 并按最小尺寸钳制成左上角的小窗口，
+      // 所以只在确实进入过全屏时才退出全屏
+      if (!readerWindowIsFullScreen) return;
+      readerWindowIsFullScreen = false;
       readerWindow.setFullScreen(false);
       console.info("exit full");
     }
@@ -2327,6 +2337,7 @@ const createMainWin = () => {
         readerWindowList.push(readerWindow);
       }
       readerWindow = new BrowserWindow(options);
+      readerWindowIsFullScreen = false;
       hardenAppContents(readerWindow.webContents);
       bindReaderWindowState(readerWindow);
       if (store.get("isAlwaysOnTop") === "yes") {
