@@ -176,14 +176,31 @@ export const vexTextareaAsync = (message, value = "") => {
 export const vexComfirmAsync = (
   message: string,
   confirmText: string = "Confirm",
-  cancelText: string = "Cancel"
+  cancelText: string = "Cancel",
+  tutorialUrl?: string
 ) => {
   return new Promise((resolve) => {
     window.vex.dialog.buttons.YES.text = i18n.t(confirmText);
     window.vex.dialog.buttons.NO.text = i18n.t(cancelText);
-    window.vex.dialog.confirm({
+    window.vex.dialog.open({
       unsafeMessage: i18n.t(message),
       contentClassName: "custom-confirm-width",
+      buttons: [
+        window.vex.dialog.buttons.YES,
+        window.vex.dialog.buttons.NO,
+        ...(tutorialUrl
+          ? [
+              {
+                text: i18n.t("Tutorial"),
+                type: "button",
+                className: "vex-dialog-button-secondary",
+                click: function () {
+                  openExternalUrl(tutorialUrl);
+                },
+              },
+            ]
+          : []),
+      ],
       callback: (value) => {
         if (value) {
           resolve(true);
