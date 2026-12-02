@@ -122,7 +122,6 @@ const normalizeFileData = (value) => {
 const createReaderFileAccess = ({
   dataRoot,
   appPath,
-  homePath,
   platform = process.platform,
   isTrustedSender = (_sender) => false,
 }) => {
@@ -137,19 +136,6 @@ const createReaderFileAccess = ({
         writable: false,
       },
     ];
-    // 阅读器设置里的 iCloud 同步需要探测这个固定目录；实际同步由主进程完成。
-    if (platform === "darwin" && homePath) {
-      const iCloudPath = path.join(
-        homePath,
-        "Library",
-        "Mobile Documents",
-        "iCloud~com~koodoreader~expo",
-        "Documents"
-      );
-      if (fs.existsSync(iCloudPath)) {
-        roots.push({ path: resolveRootPath(iCloudPath), writable: false });
-      }
-    }
     return roots;
   };
 
@@ -217,22 +203,6 @@ const createReaderFileAccess = ({
         ? readerFileRoots.get(fromContents)
         : undefined;
     readerFileRoots.set(toContents, previous || getDefaultRoots());
-  };
-
-  // 原生对话框选中的路径视为用户显式授权：只加给发起选择的那个受限
-  // webContents，不会影响其他窗口；主窗口不在 readerFileRoots 中，无操作。
-  const grant = (sender, value, writable) => {
-    if (!sender || !readerFileRoots.has(sender)) return;
-    if (typeof value !== "string" || !path.isAbsolute(value)) return;
-    const resolved = resolveRootPath(value);
-    if (isFilesystemRoot(resolved, platform)) return;
-    const roots = readerFileRoots.get(sender);
-    const existing = roots.find((root) => root.path === resolved);
-    if (existing) {
-      existing.writable = existing.writable || writable === true;
-      return;
-    }
-    roots.push({ path: resolved, writable: writable === true });
   };
 
   const isRestricted = (contents) =>
@@ -370,7 +340,6 @@ const createReaderFileAccess = ({
   return {
     register,
     copyRoots,
-    grant,
     isRestricted,
     checkCommand,
     runCommand,

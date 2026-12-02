@@ -68,7 +68,6 @@ describe("reader file access", () => {
     const dataRoot = makeTempDir();
     const appPath = makeTempDir();
     const outside = makeTempDir();
-    const homePath = makeTempDir();
     const buildLib = path.join(appPath, "build", "lib");
     fs.mkdirSync(buildLib, { recursive: true });
     const wasm = path.join(buildLib, "caj2pdf_wasm.wasm");
@@ -83,7 +82,6 @@ describe("reader file access", () => {
     const access = createReaderFileAccess({
       dataRoot,
       appPath,
-      homePath,
       platform: process.platform,
       isTrustedSender: (sender) => sender === mainSender,
     });
@@ -124,32 +122,28 @@ describe("reader file access", () => {
       })
     ).toThrow(/writable/);
 
-    access.grant(reader, outside, true);
-    expect(() =>
-      access.checkCommand(reader, "write", {
-        path: path.join(outside, "export.txt"),
-      })
-    ).not.toThrow();
-
     access.copyRoots(reader, nextReader);
+    expect(
+      access.checkCommand(nextReader, "write", {
+        path: path.join(dataRoot, "next.txt"),
+      })
+    ).toBe(true);
     expect(() =>
       access.checkCommand(nextReader, "write", {
         path: path.join(outside, "export.txt"),
       })
-    ).not.toThrow();
+    ).toThrow(/writable/);
   });
 
   it("runs read/write commands only in allowed roots", () => {
     const dataRoot = makeTempDir();
     const appPath = makeTempDir();
     const outside = makeTempDir();
-    const homePath = makeTempDir();
     const mainSender = {};
     const reader = {};
     const access = createReaderFileAccess({
       dataRoot,
       appPath,
-      homePath,
       platform: process.platform,
       isTrustedSender: (sender) => sender === mainSender,
     });
@@ -179,13 +173,11 @@ describe("reader file access", () => {
     const dataRoot = makeTempDir();
     const appPath = makeTempDir();
     const outside = makeTempDir();
-    const homePath = makeTempDir();
     const mainSender = {};
     const reader = {};
     const access = createReaderFileAccess({
       dataRoot,
       appPath,
-      homePath,
       platform: process.platform,
       isTrustedSender: (sender) => sender === mainSender,
     });

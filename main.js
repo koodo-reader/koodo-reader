@@ -143,7 +143,6 @@ let readerWindowIsFullScreen = false;
 const readerFileAccess = createReaderFileAccess({
   dataRoot: dirPath,
   appPath: app.getAppPath(),
-  homePath: os.homedir(),
   platform: process.platform,
   isTrustedSender: (sender) =>
     Boolean(mainWin && sender === mainWin.webContents),
@@ -1357,15 +1356,10 @@ const createMainWin = () => {
     return pathToFileURL(audioPath).toString();
   });
   ipcMain.handle("select-path", async (event) => {
-    var result = await dialog.showOpenDialog({
+    var path = await dialog.showOpenDialog({
       properties: ["openDirectory"],
     });
-    const selected = result.filePaths[0];
-    // A native dialog selection is an explicit user grant. This keeps reader
-    // settings (export/backup/sync/Markdown folder, change storage) working
-    // without opening arbitrary paths to the renderer.
-    if (selected) readerFileAccess.grant(event.sender, selected, true);
-    return selected;
+    return path.filePaths[0];
   });
   ipcMain.handle("select-file", async (event, config) => {
     const multiple = !!(config && config.multiple);
@@ -1376,13 +1370,7 @@ const createMainWin = () => {
       dialogOptions.filters = config.filters;
     }
     var result = await dialog.showOpenDialog(dialogOptions);
-    const selectedFiles = Array.isArray(result.filePaths)
-      ? result.filePaths
-      : [];
-    for (const filePath of selectedFiles) {
-      if (filePath) readerFileAccess.grant(event.sender, filePath, false);
-    }
-    return multiple ? selectedFiles : selectedFiles[0];
+    return multiple ? result.filePaths : result.filePaths[0];
   });
   // 「覆盖」翻页动画：截取阅读区域当前画面，交给渲染进程做滑出动画
   ipcMain.handle("capture-reader-page", async (event, rect) => {
@@ -1535,15 +1523,11 @@ const createMainWin = () => {
     if (result.canceled || !Array.isArray(result.filePaths)) {
       return [];
     }
-    const filePaths = result.filePaths.filter(
+    return result.filePaths.filter(
       (filePath) =>
         typeof filePath === "string" &&
         ["csv", "json"].includes(filePath.split(".").pop().toLowerCase())
     );
-    for (const filePath of filePaths) {
-      readerFileAccess.grant(event.sender, filePath, false);
-    }
-    return filePaths;
   });
 
   ipcMain.handle("select-zip-file", async (event, config) => {
@@ -1556,7 +1540,6 @@ const createMainWin = () => {
       return "";
     } else {
       const filePath = result.filePaths[0];
-      if (filePath) readerFileAccess.grant(event.sender, filePath, false);
       return filePath;
     }
   });
@@ -1610,9 +1593,6 @@ const createMainWin = () => {
     } else {
       const filePaths = result.filePaths;
       console.info("Selected file path:", filePaths);
-      for (const filePath of filePaths) {
-        readerFileAccess.grant(event.sender, filePath, false);
-      }
       return filePaths;
     }
   });
