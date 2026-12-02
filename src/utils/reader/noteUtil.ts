@@ -1,4 +1,4 @@
-import Note from "../../models/Note";
+import Note, { type NoteType } from "../../models/Note";
 import { isReadingRawPDF } from "../common";
 import DatabaseService from "../storage/databaseService";
 import {
@@ -18,22 +18,41 @@ export interface DigestParams {
   onSuccess?: () => void;
 }
 
-// 创建高亮的入口有多处（弹出菜单的高亮选项、颜色面板、选区自动动作），
-// 写库完成前弹窗还没关闭，重复点击会给同一段文字写入多条完全相同的高亮。
+export interface NoteParams extends DigestParams {
+  notes: string;
+  type: NoteType;
+}
+
+// 创建高亮和笔记的入口有多处（弹出菜单的高亮选项、颜色面板、选区自动动作、
+// 词典弹窗），写库完成前弹窗还没关闭，重复点击会给同一段文字写入多条相同记录。
 // 用单飞锁把并发请求合并成一条。
-let isCreatingHighlight = false;
+let isCreatingNote = false;
 
 export async function createHighlight(params: DigestParams): Promise<void> {
-  if (isCreatingHighlight) return;
-  isCreatingHighlight = true;
+  if (isCreatingNote) return;
+  isCreatingNote = true;
   try {
-    await createHighlightRecord(params);
+    await createSelectionNote(params);
   } finally {
-    isCreatingHighlight = false;
+    isCreatingNote = false;
   }
 }
 
-async function createHighlightRecord(params: DigestParams): Promise<void> {
+export async function createNote(params: NoteParams): Promise<boolean> {
+  if (isCreatingNote) return false;
+  isCreatingNote = true;
+  try {
+    return await createSelectionNote(params, params.notes, params.type);
+  } finally {
+    isCreatingNote = false;
+  }
+}
+
+async function createSelectionNote(
+  params: DigestParams,
+  notes: string = "",
+  type: NoteType = "text"
+): Promise<boolean> {
   const {
     currentBook,
     htmlBook,
@@ -44,7 +63,7 @@ async function createHighlightRecord(params: DigestParams): Promise<void> {
     onSuccess,
   } = params;
 
-  if (!htmlBook) return;
+  if (!htmlBook) return false;
 
   let bookKey = currentBook.key;
   let bookLocation = ConfigService.getObjectConfig(
@@ -68,7 +87,7 @@ async function createHighlightRecord(params: DigestParams): Promise<void> {
     text = doc.getSelection()?.toString() || "";
     if (text) break;
   }
-  if (!text) return;
+  if (!text) return false;
 
   text = text.replace(/\s\s/g, "");
   text = text.replace(/\r/g, "");
@@ -87,10 +106,11 @@ async function createHighlightRecord(params: DigestParams): Promise<void> {
     text,
     cfi,
     range,
-    "",
+    notes,
     percentage,
     color,
-    []
+    [],
+    type
   );
 
   await DatabaseService.saveRecord(highlight, "notes");
@@ -103,4 +123,5 @@ async function createHighlightRecord(params: DigestParams): Promise<void> {
   );
   noteSyncManager.syncNote(highlight, bookKey);
   onSuccess?.();
+  return true;
 }

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createHighlight } from "./noteUtil";
+import { createHighlight, createNote } from "./noteUtil";
 
 const saveRecord = vi.fn();
 const syncNote = vi.fn();
@@ -84,5 +84,23 @@ describe("createHighlight", () => {
     await createHighlight(params());
 
     expect(saveRecord).toHaveBeenCalledTimes(2);
+  });
+
+  it("saves the note content and type while highlighting the selection", async () => {
+    saveRecord.mockResolvedValue(undefined);
+
+    const created = await createNote({
+      ...params(),
+      notes: "<p>dictionary content</p>",
+      type: "html",
+    });
+
+    expect(created).toBe(true);
+    expect(saveRecord.mock.calls[0][0]).toMatchObject({
+      notes: "<p>dictionary content</p>",
+      type: "html",
+      text: "selected text",
+    });
+    expect(createOneNote).toHaveBeenCalledTimes(1);
   });
 });
