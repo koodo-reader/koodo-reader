@@ -17,7 +17,7 @@
   min-width: 100%;
   min-height: 100%;
   box-sizing: border-box;
-  padding-bottom: 120px;
+  padding-bottom: 72px;
   position: relative;
   z-index: 2;
   pointer-events: none;
@@ -162,43 +162,37 @@
 }
 .image-bottom-bar {
   position: fixed;
-  left: 20px;
-  right: 100px;
-  bottom: 20px;
+  left: 0;
+  right: 0;
+  bottom: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
   z-index: 10;
 }
 .image-thumbnails {
   position: relative;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-width: 0;
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: flex-end;
+  justify-content: safe center;
+  gap: 4px;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 8px;
-  border: 1px solid rgba(54, 54, 58, 0.12);
-  border-radius: 16px;
-  background-color: rgba(255, 255, 255, 0.62);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  scrollbar-width: none;
+}
+.image-thumbnails::-webkit-scrollbar {
+  display: none;
 }
 .image-thumbnail {
-  width: 64px;
-  height: 64px;
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
   box-sizing: border-box;
   object-fit: cover;
   border: 2px solid transparent;
-  border-radius: 6px;
+  border-radius: 4px;
   opacity: 0.72;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   transition:
     opacity 0.15s,
     border-color 0.15s;
@@ -209,40 +203,4 @@
 }
 .image-thumbnail-active {
   border-color: #3a3a3f;
-}
-.image-nav {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  font-size: 22px;
-  cursor: pointer;
-  opacity: 0.85;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-shrink: 0;
-  z-index: 10;
-  color: #fff;
-  background-color: rgba(54, 54, 58, 0.94);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  pointer-events: auto;
-  transition:
-    background-color 0.15s,
-    opacity 0.15s;
-}
-.image-nav:hover {
-  opacity: 1;
-  background-color: #4a4a4e;
-}
-.image-nav-prev-icon {
-  display: inline-block;
-  transform: rotate(90deg);
-  line-height: 1;
-}
-.image-nav-next-icon {
-  display: inline-block;
-  transform: rotate(-90deg);
-  line-height: 1;
 }

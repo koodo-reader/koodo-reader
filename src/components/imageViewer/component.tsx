@@ -315,8 +315,10 @@ const ImageViewer = (props: ImageViewerProps) => {
       | HTMLElement
       | undefined;
     if (!strip || !active) return;
-    strip.scrollLeft =
-      active.offsetLeft - (strip.clientWidth - active.clientWidth) / 2;
+    strip.scrollTo({
+      left: active.offsetLeft - (strip.clientWidth - active.clientWidth) / 2,
+      behavior: "smooth",
+    });
   }, [state.currentIndex, state.isShowImage]);
 
   const handleZoomIn = () => {
@@ -412,15 +414,6 @@ const ImageViewer = (props: ImageViewerProps) => {
             <span className="icon-close" />
           </div>
           <div className="image-bottom-bar">
-            <div
-              className="image-nav image-nav-prev"
-              onClick={(e) => {
-                e.stopPropagation();
-                shiftImage(-1);
-              }}
-            >
-              <span className="icon-dropdown image-nav-prev-icon" />
-            </div>
             <div className="image-thumbnails" ref={thumbnailStripRef}>
               {state.imageList.map((url, index) => (
                 <img
@@ -438,15 +431,6 @@ const ImageViewer = (props: ImageViewerProps) => {
                   }}
                 />
               ))}
-            </div>
-            <div
-              className="image-nav image-nav-next"
-              onClick={(e) => {
-                e.stopPropagation();
-                shiftImage(1);
-              }}
-            >
-              <span className="icon-dropdown image-nav-next-icon" />
             </div>
           </div>
         </>
