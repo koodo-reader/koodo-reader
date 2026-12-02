@@ -22,6 +22,7 @@ export interface ImageViewerProps {
 
 export interface ImageViewerStates {
   isShowImage: boolean;
+  isShowOperation: boolean;
   imageRatio: string;
   imageName: string;
   zoomIndex: number;
@@ -50,6 +51,7 @@ const ImageViewer = (props: ImageViewerProps) => {
   const { t } = useTranslation();
   const [state, setState] = useState<ImageViewerStates>({
     isShowImage: false,
+    isShowOperation: true,
     imageRatio: "horizontal",
     imageName: "",
     zoomIndex: 0,
@@ -153,6 +155,7 @@ const ImageViewer = (props: ImageViewerProps) => {
     setState((prev) => ({
       ...prev,
       isShowImage: false,
+      isShowOperation: true,
       imageList: [],
       currentIndex: 0,
       zoomIndex: 0,
@@ -456,7 +459,13 @@ const ImageViewer = (props: ImageViewerProps) => {
           style={{ width: "60vw" }}
         />
       </div>
-      <div className="image-operation">
+      <div
+        className={
+          state.isShowOperation
+            ? "image-operation"
+            : "image-operation image-operation-hide"
+        }
+      >
         <span
           className="icon-zoom-in zoom-in-icon"
           onClick={() => {
@@ -493,7 +502,27 @@ const ImageViewer = (props: ImageViewerProps) => {
             handleCounterClock();
           }}
         ></span>
+        <span
+          className="icon-dropdown image-operation-toggle"
+          title={t("Collapse")}
+          onClick={(e) => {
+            e.stopPropagation();
+            setState((prev) => ({ ...prev, isShowOperation: false }));
+          }}
+        />
       </div>
+      {!state.isShowOperation && (
+        <div
+          className="image-operation-trigger"
+          title={t("Expand")}
+          onClick={(e) => {
+            e.stopPropagation();
+            setState((prev) => ({ ...prev, isShowOperation: true }));
+          }}
+        >
+          <span className="icon-dropdown image-operation-trigger-icon" />
+        </div>
+      )}
     </div>
   );
 };

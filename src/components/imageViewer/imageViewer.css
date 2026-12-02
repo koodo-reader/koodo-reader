@@ -50,7 +50,8 @@
 .zoom-out-icon,
 .save-icon,
 .clockwise-icon,
-.counterclockwise-icon {
+.counterclockwise-icon,
+.image-operation-toggle {
   width: 40px;
   height: 40px;
   display: flex;
@@ -63,6 +64,43 @@
   background-color: rgba(255, 255, 255, 0.14);
   cursor: pointer;
   transition: background-color 0.15s;
+}
+.image-operation-toggle {
+  transform: rotate(-90deg);
+}
+.image-operation.image-operation-hide {
+  display: none;
+}
+.image-operation-trigger {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  font-size: 15px;
+  color: #fff;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-right: none;
+  border-radius: 16px 0 0 16px;
+  background-color: rgba(54, 54, 58, 0.94);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: background-color 0.15s;
+}
+.image-operation-trigger:hover {
+  background-color: #4a4a4e;
+}
+.image-operation-trigger-icon {
+  display: inline-block;
+  transform: rotate(90deg);
+  line-height: 1;
 }
 .image-background {
   width: 100%;
