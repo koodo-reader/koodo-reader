@@ -91,7 +91,15 @@ export const calculateFileMD5 = (file: File): Promise<string> => {
         window.electronAPI.crypto
           .fileMd5(filePath)
           .then(resolve)
-          .catch(() => {
+          .catch((error) => {
+            // Path-only placeholders (new File([], name)) hold no bytes, so a
+            // FileReader fallback would hash empty content and store a bogus
+            // digest. Report the disk hashing error instead; files with real
+            // in-memory bytes keep the fallback.
+            if (file.slice().size === 0) {
+              reject(error);
+              return;
+            }
             const reader = new FileReader();
             reader.onload = (event) => {
               const arrayBuffer = event.target?.result as ArrayBuffer;
