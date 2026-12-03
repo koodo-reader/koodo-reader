@@ -52,6 +52,16 @@ const installedTypeOrder: Record<string, number> = {
   ocr: 3,
 };
 
+const pluginTypeIcons: Record<string, string> = {
+  translation: "translation",
+  dictionary: "dict",
+  voice: "speaker",
+  ocr: "search-book",
+};
+
+const getPluginTypeIcon = (type: string) =>
+  pluginTypeIcons[type] ?? "ai-assist";
+
 const SettingDialog = () => {
   const plugins = useAppStore((s) => s.manager.plugins);
   const handleFetchPlugins = useAppStore((s) => s.handleFetchPlugins);
@@ -431,15 +441,9 @@ const SettingDialog = () => {
               <div className="setting-dialog-new-title" key={item.key}>
                 <span>
                   <span
-                    className={`icon-${
-                      item.type === "dictionary"
-                        ? "dict"
-                        : item.type === "voice"
-                          ? "speaker"
-                          : item.type === "translation" || item.type === "ocr"
-                            ? "translation"
-                            : "ai-assist"
-                    } setting-plugin-icon`}
+                    className={`icon-${getPluginTypeIcon(
+                      item.type
+                    )} setting-plugin-icon`}
                   ></span>
                   <span className="setting-plugin-name">
                     {getBuiltinPluginLocalizedName(item.key, i18n.language) ??
@@ -527,16 +531,9 @@ const SettingDialog = () => {
               <div className="setting-dialog-new-title">
                 <span>
                   <span
-                    className={`icon-${
-                      item.plugin.type === "dictionary"
-                        ? "dict"
-                        : item.plugin.type === "voice"
-                          ? "speaker"
-                          : item.plugin.type === "translation" ||
-                              item.plugin.type === "ocr"
-                            ? "translation"
-                            : "ai-assist"
-                    } setting-plugin-icon`}
+                    className={`icon-${getPluginTypeIcon(
+                      item.plugin.type
+                    )} setting-plugin-icon`}
                   ></span>
                   <span className="setting-plugin-name">{t(item.name)}</span>
                 </span>
