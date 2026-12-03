@@ -189,8 +189,13 @@ export const backupFromPath = async (
   const fs = window.electronAPI.fs;
   const ipcRenderer = window.electronAPI;
 
-  if (!fs.existsSync(targetPath)) {
-    fs.mkdirSync(targetPath, { recursive: true });
+  try {
+    if (!fs.existsSync(targetPath)) {
+      fs.mkdirSync(targetPath, { recursive: true });
+    }
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : String(error));
+    return false;
   }
 
   await backupToConfigJson();

@@ -43,10 +43,16 @@ const selectImportFiles = async (): Promise<
       return null;
     }
     const fs = window.electronAPI.fs;
-    return filePaths.map((filePath: string) => ({
-      name: filePath,
-      content: fs.readFileSync(filePath, "utf-8"),
-    }));
+    try {
+      return filePaths.map((filePath: string) => ({
+        name: filePath,
+        content: fs.readFileSync(filePath, "utf-8"),
+      }));
+    } catch (error) {
+      console.error("Failed to read import files:", error);
+      toast.error(i18n.t("Failed to import"));
+      return null;
+    }
   }
   return new Promise((resolve) => {
     const input = document.createElement("input");
