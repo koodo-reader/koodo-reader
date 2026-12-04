@@ -1095,7 +1095,6 @@
   "When importing books, if no book title is parsed from the book metadata, AI will be used to recognize the book title and author": "Khi nhập sách, nếu không phân tích được tên sách từ siêu dữ liệu của sách, AI sẽ được dùng để nhận diện tên sách và tác giả",
   "No image found in archive": "Không tìm thấy hình ảnh trong tệp nén",
   "Extract cover failed": "Trích xuất bìa thất bại",
-  "Custom plugin security warning": "⚠️ <b>Cảnh báo bảo mật nghiêm trọng</b><br><br>Plugin tùy chỉnh có toàn quyền truy cập và kiểm soát máy tính của bạn, đặc biệt là plugin TTS tùy chỉnh có thể thực thi mã tùy ý.<br>Điều này có nghĩa là chúng có thể:<br>• Đọc, sửa đổi hoặc xóa tệp của bạn<br>• Đánh cắp tài khoản, mật khẩu và dữ liệu trình duyệt<br>• Cài đặt phần mềm độc hại<br>• Điều khiển thiết bị của bạn từ xa<br><br>Chỉ thêm plugin sau khi bạn chắc chắn hoàn toàn tin tưởng và đã xem xét kỹ toàn bộ mã của nó.<br>Không bao giờ thêm plugin từ các trang web lạ, nguồn không rõ ràng hoặc kênh không chính thức.",
   "Enable paragraph mode": "Bật chế độ đoạn văn",
   "Import notes, highlights and dictionary history": "Nhập ghi chú, highlight và lịch sử từ điển",
   "Select previously exported CSV or JSON files to import notes, highlights and dictionary history back to the library": "Chọn tệp CSV hoặc JSON đã xuất trước đó để nhập ghi chú, highlight và lịch sử từ điển trở lại thư viện",

@@ -7,7 +7,6 @@ import {
   getWebsiteUrl,
   handleContextMenu,
   openExternalUrl,
-  vexComfirmAsync,
   vexOpenAsync,
 } from "../../../utils/common";
 
@@ -168,12 +167,10 @@ const SettingDialog = () => {
   };
   const getPluginTutorialUrl = () =>
     getWebsiteUrl() + getWebsiteLang() + "/plugin";
-  const handleOpenAddNew = async (scrollToTop = false) => {
+  const handleOpenAddNew = (scrollToTop = false) => {
     if (window.electronAPI?.runtime?.windowsStore) {
       return;
     }
-    const result = await vexComfirmAsync("Custom plugin security warning");
-    if (!result) return;
     mergeState({ isAddNew: true });
     if (scrollToTop) {
       const infoEl = document.querySelector(".setting-dialog-info");

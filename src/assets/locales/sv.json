@@ -1095,7 +1095,6 @@
   "When importing books, if no book title is parsed from the book metadata, AI will be used to recognize the book title and author": "Om titeln saknas i bokens metadata vid import används AI för att identifiera titel och författare",
   "No image found in archive": "Ingen bild hittades i arkivet",
   "Extract cover failed": "Kunde inte extrahera omslaget",
-  "Custom plugin security warning": "⚠️ <b>Allvarlig säkerhetsvarning</b><br><br>Anpassade tillägg har full åtkomst till din dator och kan styra den. Det gäller särskilt tillägg för talsyntes, som kan köra godtycklig kod.<br>Det innebär att de kan:<br>• läsa, ändra eller radera dina filer<br>• stjäla konton, lösenord och webbläsardata<br>• installera skadlig programvara<br>• fjärrstyra din enhet<br><br>Lägg bara till ett tillägg om du litar helt på det och noga har granskat all dess kod.<br>Lägg aldrig till tillägg från okända webbplatser, okända källor eller inofficiella kanaler.",
   "Enable paragraph mode": "Aktivera styckeläge",
   "Import notes, highlights and dictionary history": "Importera anteckningar, markeringar och uppslagshistorik",
   "Select previously exported CSV or JSON files to import notes, highlights and dictionary history back to the library": "Välj tidigare exporterade CSV- eller JSON-filer för att återimportera anteckningar, markeringar och uppslagshistorik till biblioteket",

@@ -1095,7 +1095,6 @@
   "When importing books, if no book title is parsed from the book metadata, AI will be used to recognize the book title and author": "Wenn beim Import kein Buchtitel aus den Metadaten des Buches gelesen werden kann, werden Titel und Autor mit AI erkannt",
   "No image found in archive": "Kein Bild im Archiv gefunden",
   "Extract cover failed": "Extrahieren des Covers fehlgeschlagen",
-  "Custom plugin security warning": "⚠️ <b>Schwere Sicherheitswarnung</b><br><br>Benutzerdefinierte Erweiterungen haben vollständigen Zugriff auf Ihren Computer und können ihn steuern, insbesondere benutzerdefinierte TTS-Erweiterungen, die beliebigen Code ausführen können.<br>Das bedeutet, sie könnten:<br>• Ihre Dateien lesen, ändern oder löschen<br>• Konten, Passwörter und Browserdaten stehlen<br>• Schadsoftware installieren<br>• Ihr Gerät aus der Ferne steuern<br><br>Fügen Sie eine Erweiterung erst hinzu, wenn Sie sicher sind, dass Sie ihr vollständig vertrauen und ihren gesamten Code sorgfältig geprüft haben.<br>Fügen Sie niemals Erweiterungen von unbekannten Websites, unbekannten Quellen oder nicht offiziellen Kanälen hinzu.",
   "Enable paragraph mode": "Absatzmodus aktivieren",
   "Import notes, highlights and dictionary history": "Notizen, Hervorhebungen und Wörterbuchverlauf importieren",
   "Select previously exported CSV or JSON files to import notes, highlights and dictionary history back to the library": "Wählen Sie zuvor exportierte CSV- oder JSON-Dateien, um Notizen, Hervorhebungen und Wörterbuchverlauf zurück in die Bibliothek zu importieren",

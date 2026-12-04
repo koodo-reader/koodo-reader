@@ -1095,7 +1095,6 @@
   "When importing books, if no book title is parsed from the book metadata, AI will be used to recognize the book title and author": "Quande importar libres, si null titul de libre es extraet del metadata del libre, IA va esser usat por reconosser li titul e autor del libre",
   "No image found in archive": "Null image trovat in li archive",
   "Extract cover failed": "Extraction del covriment ne successat",
-  "Custom plugin security warning": "⚠️ <b>Severi avise de securitá</b><br><br>Personalisat plugines have plen accesse e control sur vor computator, specialmen personalisat plugines de TTS, quel posse executar code arbitrari.<br>To significa que ili posse:<br>• Leer, modificar o deleter vor files<br>• Furtar contos, contrasignes e data de navigator<br>• Installar malwares<br>• Controlar vor aparate de lontan<br><br>Adjunter un plugin solmen pos que vu es cert que vu fida totalmen it e ha revidet atentivmen omni su code.<br>Jamais adjunter plugines de sitos ínconosset, fontes ínconosset o canales ínoficial.",
   "Enable paragraph mode": "Activar li mode de paragraf",
   "Import notes, highlights and dictionary history": "Importar notas, emfases e historie de dictionarium",
   "Select previously exported CSV or JSON files to import notes, highlights and dictionary history back to the library": "Selecter files CSV o JSON exportat antey por importar notas, emfases e historie de dictionarium retro al biblioteca",

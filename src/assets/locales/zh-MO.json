@@ -1111,7 +1111,6 @@
   "Scan for new books": "掃描新書籍",
   "No image found in archive": "在壓縮檔中找不到圖片",
   "Extract cover failed": "擷取封面失敗",
-  "Custom plugin security warning": "⚠️ <b>嚴重安全警告</b><br><br>自訂插件擁有對您電腦的完整存取與控制權限，尤其是自訂 TTS 插件，可執行任意程式碼。<br>這意味著它可能：<br>• 讀取、修改或刪除您的檔案<br>• 竊取帳號、密碼、瀏覽器資料<br>• 安裝惡意程式<br>• 遠端控制您的裝置<br><br>請務必確認您完全信任並已仔細審查過插件的全部程式碼後，再進行新增。<br>嚴禁新增任何來自陌生網站、未知來源、非官方途徑的插件。",
   "Enable paragraph mode": "啟用段落模式",
   "Import notes, highlights and dictionary history": "匯入筆記、重點和字典歷史紀錄",
   "Select previously exported CSV or JSON files to import notes, highlights and dictionary history back to the library": "選擇之前匯出的 CSV 或 JSON 檔案，將筆記、重點和字典歷史紀錄匯入回書庫",

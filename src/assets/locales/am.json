@@ -1095,7 +1095,6 @@
   "When importing books, if no book title is parsed from the book metadata, AI will be used to recognize the book title and author": "መጻሕፍትን ሲያስገቡ፣ ከመጽሐፉ ሜታዳታ የመጽሐፍ ርዕስ ካልተተረጎመ፣ ርዕሱንና ደራሲውን ለመለየት AI ይጠቀማል",
   "No image found in archive": "በማህደሩ ውስጥ ምንም ምስል አልተገኘም",
   "Extract cover failed": "ሽፋን ማውጣት አልተሳካም",
-  "Custom plugin security warning": "⚠️ <b>ከባድ የደህንነት ማስጠንቀቂያ</b><br><br>ብጁ ፕላጊኖች በኮምፒውተርዎ ላይ ሙሉ መዳረሻና ቁጥጥር አላቸው፣ በተለይም ብጁ የTTS ፕላጊኖች የዘፈቀደ ኮድ ማስኬድ ይችላሉ።<br>ይህ ማለት እነዚህን ማድረግ ይችላሉ ማለት ነው፦<br>• ፋይሎችዎን ማንበብ፣ መቀየር ወይም መሰረዝ<br>• መለያዎችን፣ የይለፍ ቃላትን እና የአሳሽ ውሂብን መስረቅ<br>• አደገኛ ፕሮግራሞችን መጫን<br>• መሳሪያዎን ከርቀት መቆጣጠር<br><br>ፕላጊን የሚጨምሩት ሙሉ በሙሉ እንደሚተማመኑበት እና ኮዱን በጥንቃቄ ካጠኑ በኋላ ብቻ ነው።<br>ከማይታወቁ ድረ-ገጾች፣ ከማይታወቁ ምንጮች ወይም ከመደበኛ ያልሆኑ መንገዶች የመጡ ፕላጊኖችን በጭራሽ አይጨምሩ።",
   "Enable paragraph mode": "የአንቀጽ ሁነታን አንቃ",
   "Import notes, highlights and dictionary history": "ማስታወሻዎችን፣ ድምቀቶችን እና የመዝገበ-ቃላት ታሪክን አስገባ",
   "Select previously exported CSV or JSON files to import notes, highlights and dictionary history back to the library": "ቀደም ሲል የተላኩ CSV ወይም JSON ፋይሎችን ይምረጡ፣ ማስታወሻዎችን፣ ድምቀቶችን እና የመዝገበ-ቃላት ታሪክን ወደ ቤተ-መጽሐፍቱ ለማስገባት",

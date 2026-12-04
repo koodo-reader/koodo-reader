@@ -1095,7 +1095,6 @@
   "When importing books, if no book title is parsed from the book metadata, AI will be used to recognize the book title and author": "Pokud při importu knih nebude z metadat knihy rozpoznán název, bude k rozpoznání názvu a autora použita AI",
   "No image found in archive": "V archivu nebyl nalezen žádný obrázek",
   "Extract cover failed": "Extrakce titulu se nezdařila",
-  "Custom plugin security warning": "⚠️ <b>Vážné bezpečnostní varování</b><br><br>Vlastní pluginy mají plný přístup k vašemu počítači a kontrolu nad ním, zejména vlastní TTS pluginy, které mohou spouštět libovolný kód.<br>To znamená, že by mohly:<br>• číst, upravovat nebo mazat vaše soubory<br>• krást účty, hesla a data prohlížeče<br>• instalovat škodlivý software<br>• na dálku ovládat vaše zařízení<br><br>Plugin přidejte až poté, co si budete jisti, že mu plně důvěřujete a pečlivě jste si prohlédli veškerý jeho kód.<br>Nikdy nepřidávejte pluginy z neznámých webových stránek, neznámých zdrojů nebo neoficiálních kanálů.",
   "Enable paragraph mode": "Povolit režim odstavců",
   "Import notes, highlights and dictionary history": "Importovat poznámky, zvýraznění a historii slovníku",
   "Select previously exported CSV or JSON files to import notes, highlights and dictionary history back to the library": "Vyberte dříve exportované soubory CSV nebo JSON pro import poznámek, zvýraznění a historie slovníku zpět do knihovny",

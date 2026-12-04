@@ -1095,7 +1095,6 @@
   "When importing books, if no book title is parsed from the book metadata, AI will be used to recognize the book title and author": "Hvis der ikke kan udledes en bogtitel fra bogens metadata ved import, bruges AI til at genkende titel og forfatter",
   "No image found in archive": "Ingen billeder fundet i arkivet",
   "Extract cover failed": "Kunne ikke udtrække omslaget",
-  "Custom plugin security warning": "⚠️ <b>Alvorlig sikkerhedsadvarsel</b><br><br>Brugerdefinerede plugins har fuld adgang til og kontrol over din computer, især brugerdefinerede TTS-plugins, som kan udføre vilkårlig kode.<br>Det betyder, at de kan:<br>• læse, ændre eller slette dine filer<br>• stjæle konti, adgangskoder og browserdata<br>• installere malware<br>• fjernstyre din enhed<br><br>Tilføj først en plugin, når du er sikker på, at du fuldt ud stoler på den og omhyggeligt har gennemgået hele dens kode.<br>Tilføj aldrig plugins fra ukendte websteder, ukendte kilder eller uofficielle kanaler.",
   "Enable paragraph mode": "Aktivér afsnitstilstand",
   "Import notes, highlights and dictionary history": "Importér noter, markeringer og ordbogshistorik",
   "Select previously exported CSV or JSON files to import notes, highlights and dictionary history back to the library": "Vælg tidligere eksporterede CSV- eller JSON-filer for at importere noter, markeringer og ordbogshistorik tilbage til biblioteket",

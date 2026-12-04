@@ -1095,7 +1095,6 @@
   "When importing books, if no book title is parsed from the book metadata, AI will be used to recognize the book title and author": "Podczas importowania książek, jeśli nie uda się odczytać tytułu z metadanych książki, do rozpoznania tytułu i autora zostanie użyte AI",
   "No image found in archive": "Nie znaleziono obrazu w archiwum",
   "Extract cover failed": "Nie udało się wyodrębnić okładki",
-  "Custom plugin security warning": "⚠️ <b>Poważne ostrzeżenie bezpieczeństwa</b><br><br>Wtyczki niestandardowe mają pełny dostęp do Twojego komputera i kontrolę nad nim, zwłaszcza niestandardowe wtyczki TTS, które mogą wykonywać dowolny kod.<br>Oznacza to, że mogą:<br>• czytać, modyfikować lub usuwać Twoje pliki<br>• wykradać konta, hasła i dane przeglądarki<br>• instalować złośliwe oprogramowanie<br>• zdalnie kontrolować Twoje urządzenie<br><br>Dodaj wtyczkę tylko wtedy, gdy masz pewność, że w pełni jej ufasz i dokładnie przejrzałeś cały jej kod.<br>Nigdy nie dodawaj wtyczek z nieznanych stron internetowych, nieznanych źródeł ani nieoficjalnych kanałów.",
   "Enable paragraph mode": "Włącz tryb akapitowy",
   "Import notes, highlights and dictionary history": "Importuj notatki, zaznaczenia i historię słownika",
   "Select previously exported CSV or JSON files to import notes, highlights and dictionary history back to the library": "Wybierz uprzednio wyeksportowane pliki CSV lub JSON, aby zaimportować notatki, zaznaczenia i historię słownika z powrotem do biblioteki",

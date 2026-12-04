@@ -1095,7 +1095,6 @@
   "When importing books, if no book title is parsed from the book metadata, AI will be used to recognize the book title and author": "책을 가져올 때 책 메타데이터에서 제목을 분석하지 못하면 AI를 사용하여 책 제목과 저자를 인식합니다",
   "No image found in archive": "압축 파일에서 이미지를 찾을 수 없습니다",
   "Extract cover failed": "표지 추출 실패",
-  "Custom plugin security warning": "⚠️ <b>심각한 보안 경고</b><br><br>사용자 정의 플러그인은 컴퓨터에 대한 완전한 접근 권한과 제어 권한을 가지며, 특히 사용자 정의 TTS 플러그인은 임의의 코드를 실행할 수 있습니다.<br>즉, 다음과 같은 일이 가능합니다:<br>• 파일 읽기, 수정 또는 삭제<br>• 계정, 비밀번호, 브라우저 데이터 탈취<br>• 악성 프로그램 설치<br>• 기기 원격 제어<br><br>플러그인을 완전히 신뢰하고 모든 코드를 주의 깊게 검토했다고 확신할 때만 추가하세요.<br>알 수 없는 웹사이트, 출처를 알 수 없는 곳, 비공식 채널의 플러그인은 절대 추가하지 마세요.",
   "Enable paragraph mode": "단락 모드 사용",
   "Import notes, highlights and dictionary history": "노트, 하이라이트, 사전 기록 가져오기",
   "Select previously exported CSV or JSON files to import notes, highlights and dictionary history back to the library": "이전에 내보낸 CSV 또는 JSON 파일을 선택하여 노트, 하이라이트, 사전 기록을 라이브러리로 다시 가져옵니다",

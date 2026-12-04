@@ -1095,7 +1095,6 @@
   "When importing books, if no book title is parsed from the book metadata, AI will be used to recognize the book title and author": "هنگام وارد کردن کتاب‌ها، اگر عنوان کتاب از فراداده کتاب استخراج نشود، از هوش مصنوعی برای تشخیص عنوان و نویسنده کتاب استفاده می‌شود",
   "No image found in archive": "هیچ تصویری در آرشیو یافت نشد",
   "Extract cover failed": "استخراج جلد ناموفق بود",
-  "Custom plugin security warning": "⚠️ <b>هشدار امنیتی جدی</b><br><br>افزونه‌های سفارشی دسترسی و کنترل کامل روی رایانه شما دارند، به‌ویژه افزونه‌های TTS سفارشی که می‌توانند کد دلخواه اجرا کنند.<br>این یعنی آن‌ها می‌توانند:<br>• فایل‌های شما را بخوانند، تغییر دهند یا حذف کنند<br>• حساب‌ها، رمزهای عبور و داده‌های مرورگر را بدزدند<br>• بدافزار نصب کنند<br>• دستگاه شما را از راه دور کنترل کنند<br><br>تنها پس از آن‌که کاملاً به افزونه اعتماد داشتید و تمام کد آن را با دقت بررسی کردید، آن را اضافه کنید.<br>هرگز افزونه‌هایی از وب‌سایت‌های ناشناس، منابع ناشناس یا کانال‌های غیررسمی اضافه نکنید.",
   "Enable paragraph mode": "فعال‌سازی حالت پاراگراف",
   "Import notes, highlights and dictionary history": "وارد کردن یادداشت‌ها، نکات برجسته و تاریخچه فرهنگ لغت",
   "Select previously exported CSV or JSON files to import notes, highlights and dictionary history back to the library": "فایل‌های CSV یا JSON که قبلاً صادر کرده‌اید را انتخاب کنید تا یادداشت‌ها، نکات برجسته و تاریخچه فرهنگ لغت دوباره به کتابخانه وارد شوند",

@@ -1095,7 +1095,6 @@
   "When importing books, if no book title is parsed from the book metadata, AI will be used to recognize the book title and author": "書籍のインポート時、書籍のメタデータから書名を解析できない場合、AIを使用して書名と著者を認識します",
   "No image found in archive": "アーカイブに画像が見つかりません",
   "Extract cover failed": "表紙の抽出に失敗しました",
-  "Custom plugin security warning": "⚠️ <b>重大なセキュリティ警告</b><br><br>カスタムプラグインはお使いのコンピューターへの完全なアクセス権と制御権限を持ち、特にカスタムTTSプラグインは任意のコードを実行できます。<br>つまり、以下のことが可能です：<br>• ファイルの読み取り、変更、削除<br>• アカウント、パスワード、ブラウザデータの窃取<br>• マルウェアのインストール<br>• デバイスの遠隔操作<br><br>完全に信頼でき、すべてのコードを慎重に確認したと確信できる場合にのみ、プラグインを追加してください。<br>不明なウェブサイト、不明な提供元、非公式チャンネルのプラグインは絶対に追加しないでください。",
   "Enable paragraph mode": "段落モードを有効にする",
   "Import notes, highlights and dictionary history": "メモ、ハイライト、辞書履歴をインポート",
   "Select previously exported CSV or JSON files to import notes, highlights and dictionary history back to the library": "以前にエクスポートしたCSVまたはJSONファイルを選択して、メモ、ハイライト、辞書履歴をライブラリにインポートします",

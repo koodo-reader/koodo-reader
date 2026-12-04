@@ -1095,7 +1095,6 @@
   "When importing books, if no book title is parsed from the book metadata, AI will be used to recognize the book title and author": "La importarea cărților, dacă nu se extrage titlul din metadatele cărții, AI va fi folosit pentru a recunoaște titlul și autorul",
   "No image found in archive": "Nu s-a găsit nicio imagine în arhivă",
   "Extract cover failed": "Extragerea copertei a eșuat",
-  "Custom plugin security warning": "⚠️ <b>Avertisment sever de securitate</b><br><br>Pluginurile personalizate au acces complet la computerul dumneavoastră și control asupra acestuia, în special pluginurile TTS personalizate, care pot executa cod arbitrar.<br>Aceasta înseamnă că ar putea:<br>• să citească, să modifice sau să șteargă fișierele dumneavoastră<br>• să fure conturi, parole și date din browser<br>• să instaleze programe rău intenționate<br>• să vă controleze dispozitivul de la distanță<br><br>Adăugați un plugin numai după ce sunteți sigur că aveți deplină încredere în el și ați examinat cu atenție întregul său cod.<br>Nu adăugați niciodată pluginuri de pe site-uri necunoscute, din surse necunoscute sau din canale neoficiale.",
   "Enable paragraph mode": "Activați modul paragraf",
   "Import notes, highlights and dictionary history": "Importați notițe, evidențieri și istoricul dicționarului",
   "Select previously exported CSV or JSON files to import notes, highlights and dictionary history back to the library": "Selectați fișierele CSV sau JSON exportate anterior pentru a importa notițe, evidențieri și istoricul dicționarului înapoi în bibliotecă",
