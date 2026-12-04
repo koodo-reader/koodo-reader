@@ -183,6 +183,7 @@ const createCustomVoiceSandbox = ({ appPath }) => {
       jailDir,
       child,
       pending: new Map(),
+      active: 0,
       failed: null,
       killed: false,
       idleTimer: null,
@@ -259,6 +260,7 @@ const createCustomVoiceSandbox = ({ appPath }) => {
       stopWorker(entry, error);
     });
 
+    workers.set(key, entry);
     try {
       child.send({ type: "init", script });
     } catch (error) {
@@ -280,11 +282,13 @@ const createCustomVoiceSandbox = ({ appPath }) => {
       stopWorker(existing, new Error("Custom voice plugin script changed"));
     }
     if (workers.size >= MAX_WORKERS) {
-      const oldestKey = workers.keys().next().value;
-      stopWorker(
-        workers.get(oldestKey),
-        new Error("Custom voice plugin process evicted")
-      );
+      // 只驱逐空闲的 worker：仍在等 ready 或仍在处理请求的进程不能杀，
+      // 否则会连带 reject 它正在处理的调用
+      const victim = [...workers.values()].find((entry) => entry.active === 0);
+      if (!victim) {
+        throw new Error("Too many active custom voice plugin processes");
+      }
+      stopWorker(victim, new Error("Custom voice plugin process evicted"));
     }
     return spawnWorker(key, script, jailDir);
   };
@@ -311,41 +315,43 @@ const createCustomVoiceSandbox = ({ appPath }) => {
     const jailDir = ensureTTSDir(pluginDirPath);
     const key = `${scriptSHA256.toLowerCase()}|${jailDir}`;
     const entry = getWorker(key, script, jailDir);
-    await entry.ready;
+    entry.active += 1;
+    try {
+      await entry.ready;
 
-    const id = nextRequestId++;
-    const resultPromise = new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
+      const id = nextRequestId++;
+      const resultPromise = new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          entry.pending.delete(id);
+          reject(new Error("Custom voice plugin request timed out"));
+          stopWorker(entry, new Error("Custom voice plugin request timed out"));
+        }, REQUEST_TIMEOUT_MS);
+        entry.pending.set(id, { resolve, reject, timer });
+      });
+      const rejectPending = (error) => {
+        const pending = entry.pending.get(id);
+        if (!pending) return;
+        clearTimeout(pending.timer);
         entry.pending.delete(id);
-        reject(new Error("Custom voice plugin request timed out"));
-        stopWorker(entry, new Error("Custom voice plugin request timed out"));
-      }, REQUEST_TIMEOUT_MS);
-      entry.pending.set(id, { resolve, reject, timer });
-    });
-    const rejectPending = (error) => {
-      const pending = entry.pending.get(id);
-      if (!pending) return;
-      clearTimeout(pending.timer);
-      entry.pending.delete(id);
-      pending.reject(error);
-    };
-    try {
-      entry.child.send(
-        { type: "invoke", id, method, args: Array.isArray(args) ? args : [] },
-        (error) => {
-          if (error) rejectPending(error);
-        }
-      );
-    } catch (error) {
-      rejectPending(error);
-    }
+        pending.reject(error);
+      };
+      try {
+        entry.child.send(
+          { type: "invoke", id, method, args: Array.isArray(args) ? args : [] },
+          (error) => {
+            if (error) rejectPending(error);
+          }
+        );
+      } catch (error) {
+        rejectPending(error);
+      }
 
-    try {
       const result = await resultPromise;
       return method === "getAudioPath"
         ? validateAudioResult(result, jailDir)
         : result;
     } finally {
+      entry.active -= 1;
       scheduleIdleStop(entry);
     }
   };
