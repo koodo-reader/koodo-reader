@@ -15,6 +15,10 @@ import toast from "react-hot-toast";
 import i18n from "../../i18n";
 import Note from "../../models/Note";
 
+// 仅供当前设备使用的配置：备份、快照和恢复时一律跳过，
+// 避免图书内脚本执行权限等敏感开关随图书库迁移到其他设备
+export const BACKUP_SKIP_CONFIG_KEYS = ["allowScriptBooks"];
+
 class ConfigUtil {
   public static syncData: any = {};
   public static updateData: any = {};
@@ -528,6 +532,9 @@ class ConfigUtil {
       ];
       for (let i = 0; i < configList.length; i++) {
         let item = configList[i];
+        if (BACKUP_SKIP_CONFIG_KEYS.includes(item)) {
+          continue;
+        }
         if (ConfigService.getItem(item)) {
           config[item] = ConfigService.getItem(item);
         }
