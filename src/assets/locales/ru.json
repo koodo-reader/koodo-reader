@@ -268,7 +268,7 @@
   "General": "Общие настройки",
   "Reading": "Чтение",
   "Plugins": "Плагины",
-  "Paste the code of the plugin here, check out document to learn how to get more plugins": "Вставьте сюда код плагина. Подробнее о получении плагинов см. в документации.",
+  "Paste the code of the plugin here": "Вставьте сюда код плагина",
   "Add new voice": "Добавить новый голос",
   "Plugin verification failed": "Не удалось проверить плагин",
   "Add new plugin": "Добавить новый плагин",

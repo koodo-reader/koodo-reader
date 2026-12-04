@@ -268,7 +268,7 @@
   "General": "일반",
   "Reading": "읽기",
   "Plugins": "플러그인",
-  "Paste the code of the plugin here, check out document to learn how to get more plugins": "여기에 플러그인 코드를 붙여넣으세요. 더 많은 플러그인을 얻는 방법은 문서를 확인하세요",
+  "Paste the code of the plugin here": "여기에 플러그인 코드를 붙여넣으세요",
   "Add new voice": "새 음성 추가",
   "Plugin verification failed": "플러그인 검증 실패",
   "Add new plugin": "새 플러그인 추가",

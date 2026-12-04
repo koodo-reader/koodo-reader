@@ -268,7 +268,7 @@
   "General": "སྤྱི་བཏང་།",
   "Reading": "བཀླག་པ།",
   "Plugins": "པ་ལག་ཨིན།",
-  "Paste the code of the plugin here, check out document to learn how to get more plugins": "པ་ལག་ཨིན་གྱི་ཨང་རྟགས་འདི་ལ་པར་སྦྱོར་བྱེད། མང་བའི་པ་ལག་ཨིན་ལེན་ཚུལ་སྦྱོང་བར་ཡིག་ཚགས་ལ་གཟིགས།",
+  "Paste the code of the plugin here": "པ་ལག་ཨིན་གྱི་ཨང་རྟགས་འདི་ལ་པར་སྦྱོར་བྱེད",
   "Add new voice": "སྒྲ་གསར་པ་སྣོན།",
   "Plugin verification failed": "པ་ལག་ཨིན་བདེན་འཇུག་ལས་མི་འགྲུབ།",
   "Add new plugin": "པ་ལག་ཨིན་གསར་པ་སྣོན།",

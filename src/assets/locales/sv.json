@@ -266,7 +266,7 @@
   "General": "Allmänt",
   "Reading": "Läsning",
   "Plugins": "Tillägg",
-  "Paste the code of the plugin here, check out document to learn how to get more plugins": "Klistra in koden för tillägget här. I dokumentationen kan du läsa hur du hämtar fler tillägg",
+  "Paste the code of the plugin here": "Klistra in koden för tillägget här",
   "Add new voice": "Lägg till ny röst",
   "Plugin verification failed": "Tillägget kunde inte verifieras",
   "Add new plugin": "Lägg till ett nytt tillägg",

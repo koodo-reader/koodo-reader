@@ -268,7 +268,7 @@
   "General": "ทั่วไป",
   "Reading": "การอ่าน",
   "Plugins": "ปลั๊กอิน",
-  "Paste the code of the plugin here, check out document to learn how to get more plugins": "วางโค้ดปลั๊กอินที่นี่ ดูเอกสารเพื่อเรียนรู้วิธีรับปลั๊กอินเพิ่มเติม",
+  "Paste the code of the plugin here": "วางโค้ดปลั๊กอินที่นี่",
   "Add new voice": "เพิ่มเสียงใหม่",
   "Plugin verification failed": "ตรวจสอบปลั๊กอินล้มเหลว",
   "Add new plugin": "เพิ่มปลั๊กอินใหม่",

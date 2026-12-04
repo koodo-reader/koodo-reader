@@ -268,7 +268,7 @@
   "General": "Generelt",
   "Reading": "Læsning",
   "Plugins": "Plugins",
-  "Paste the code of the plugin here, check out document to learn how to get more plugins": "Indsæt plugin-koden her. Se dokumentationen for at få flere plugins",
+  "Paste the code of the plugin here": "Indsæt plugin-koden her",
   "Add new voice": "Tilføj ny stemme",
   "Plugin verification failed": "Plugin-verifikation mislykkedes",
   "Add new plugin": "Tilføj nyt plugin",

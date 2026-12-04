@@ -280,7 +280,7 @@
   "General": "सामान्य",
   "Reading": "पढ़ना",
   "Plugins": "प्लगइन्स",
-  "Paste the code of the plugin here, check out document to learn how to get more plugins": "प्लगइन का कोड यहाँ पेस्ट करें, और अधिक प्लगइन पाने के लिए दस्तावेज़ देखें",
+  "Paste the code of the plugin here": "प्लगइन का कोड यहाँ पेस्ट करें",
   "Plugin verification failed": "प्लगइन सत्यापन विफल",
   "Add new plugin": "नया प्लगइन जोड़ें",
   "Pot is running": "Pot चल रहा है",
