@@ -65,6 +65,9 @@ const {
   promptBiometricAuth,
 } = require("./src/utils/main/biometric-util");
 const { getVoicePlugin } = require("./src/utils/plugins/main/registry");
+const {
+  createCustomVoiceSandbox,
+} = require("./src/utils/plugins/main/voice/customVoiceSandbox");
 const ttsCacheUtil = require("./src/utils/plugins/main/voice/ttsCache");
 let dictReaderModule = null;
 const getDictReader = () => {
@@ -87,6 +90,9 @@ const getTempCacheDirPaths = () => [
   path.join(dataPath, "temp"),
 ];
 const customVoicePluginCache = new Map();
+const customVoiceSandbox = createCustomVoiceSandbox({
+  appPath: app.getAppPath(),
+});
 const resolveCustomVoicePlugin = ({ script, scriptSHA256, pluginKey } = {}) => {
   if (
     typeof script !== "string" ||
@@ -104,20 +110,27 @@ const resolveCustomVoicePlugin = ({ script, scriptSHA256, pluginKey } = {}) => {
   if (hash !== scriptSHA256.toLowerCase()) {
     throw new Error("Custom voice plugin verification failed");
   }
-  delete global.getAudioPath;
-  delete global.getTTSVoice;
-  // eslint-disable-next-line no-eval
-  eval(script);
-  if (typeof global.getAudioPath !== "function") {
-    throw new Error("Invalid custom voice plugin script");
-  }
+  // 插件脚本只在沙箱子进程中执行，文件读写限制在 dirPath/tts
   const resolved = {
     script,
     scriptSHA256: hash,
     pluginKey,
-    getAudioPath: global.getAudioPath,
-    getTTSVoice:
-      typeof global.getTTSVoice === "function" ? global.getTTSVoice : undefined,
+    getAudioPath: (text, speed, pluginDirPath, config) =>
+      customVoiceSandbox.invoke({
+        script,
+        scriptSHA256: hash,
+        dirPath: pluginDirPath,
+        method: "getAudioPath",
+        args: [text, speed, pluginDirPath, config],
+      }),
+    getTTSVoice: (config) =>
+      customVoiceSandbox.invoke({
+        script,
+        scriptSHA256: hash,
+        dirPath,
+        method: "getTTSVoice",
+        args: [config],
+      }),
   };
   customVoicePluginCache.set(scriptSHA256, resolved);
   return resolved;
@@ -2443,6 +2456,7 @@ app.on("ready", async () => {
 });
 app.on("before-quit", () => {
   isQuitting = true;
+  customVoiceSandbox.dispose();
   destroyDiscordRPC();
 });
 app.on("window-all-closed", () => {

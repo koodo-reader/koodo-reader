@@ -13,6 +13,7 @@ import { isElectron } from "react-device-detect";
 import JSZip from "jszip";
 import { LocalFileManager } from "./localFile";
 import CoverUtil from "./coverUtil";
+import { BACKUP_SKIP_CONFIG_KEYS } from "./configUtil";
 declare var window: any;
 
 const VALID_BOOK_FORMATS = new Set([
@@ -139,6 +140,9 @@ export const restoreFromBrowser = async (): Promise<
               for (const key in config) {
                 if (typeof config[key] !== "string") {
                   console.warn("Skipping non-string config value:", key);
+                  continue;
+                }
+                if (BACKUP_SKIP_CONFIG_KEYS.includes(key)) {
                   continue;
                 }
                 ConfigService.setItem(key, config[key]);
@@ -317,7 +321,12 @@ export const restoreFromSnapshot = async (fileName: string) => {
     if (configData) {
       try {
         const config = JSON.parse(new TextDecoder().decode(configData));
-        for (const key in config) ConfigService.setItem(key, config[key]);
+        for (const key in config) {
+          if (BACKUP_SKIP_CONFIG_KEYS.includes(key)) {
+            continue;
+          }
+          ConfigService.setItem(key, config[key]);
+        }
       } catch (error) {
         console.error("restore config error:", error);
       }
@@ -400,6 +409,9 @@ export const restoreFromfilePath = async (filePath: string) => {
         for (const key in config) {
           if (typeof config[key] !== "string") {
             console.warn("Skipping non-string config value:", key);
+            continue;
+          }
+          if (BACKUP_SKIP_CONFIG_KEYS.includes(key)) {
             continue;
           }
           ConfigService.setItem(key, config[key]);

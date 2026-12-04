@@ -82,8 +82,6 @@ interface Window {
   electronAPI: ElectronAPI;
   vex: VexAPI;
   learnMoreUrl?: string;
-  translate?: import("./utils/plugins/types").TranslatePlugin;
-  getDictText?: import("./utils/plugins/types").DictionaryPlugin;
 }
 
 

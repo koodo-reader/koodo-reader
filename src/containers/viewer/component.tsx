@@ -462,7 +462,11 @@ const Viewer = (props: ViewerProps) => {
         isHyphenation: ConfigService.getReaderConfig("isHyphenation"),
         isStartFromEven: ConfigService.getReaderConfig("isStartFromEven"),
         isShowTotalPage: ConfigService.getReaderConfig("isShowTotalPage"),
-        isAllowScript: ConfigService.getReaderConfig("isAllowScript"),
+        isAllowScript: ConfigService.getAllListConfig(
+          "allowScriptBooks"
+        ).includes(propsRef.current.currentBook.key)
+          ? "yes"
+          : "no",
         isBionic: ConfigService.getReaderConfig("isBionic"),
         isParagraphMode: ConfigService.getAllListConfig(
           "paragraphModeBooks"

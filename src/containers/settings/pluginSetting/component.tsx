@@ -7,7 +7,6 @@ import {
   getWebsiteUrl,
   handleContextMenu,
   openExternalUrl,
-  vexComfirmAsync,
   vexOpenAsync,
 } from "../../../utils/common";
 
@@ -168,12 +167,10 @@ const SettingDialog = () => {
   };
   const getPluginTutorialUrl = () =>
     getWebsiteUrl() + getWebsiteLang() + "/plugin";
-  const handleOpenAddNew = async (scrollToTop = false) => {
+  const handleOpenAddNew = (scrollToTop = false) => {
     if (window.electronAPI?.runtime?.windowsStore) {
       return;
     }
-    const result = await vexComfirmAsync("Custom plugin security warning");
-    if (!result) return;
     mergeState({ isAddNew: true });
     if (scrollToTop) {
       const infoEl = document.querySelector(".setting-dialog-info");
@@ -276,9 +273,7 @@ const SettingDialog = () => {
         >
           <textarea
             name="url"
-            placeholder={t(
-              "Paste the code of the plugin here, check out document to learn how to get more plugins"
-            )}
+            placeholder={t("Paste the code of the plugin here")}
             id="voice-add-content-box"
             className="voice-add-content-box"
             onContextMenu={() => {
@@ -400,17 +395,6 @@ const SettingDialog = () => {
                 }}
               >
                 <Trans>Cancel</Trans>
-              </div>
-              <div
-                className="voice-add-cancel"
-                style={{ marginRight: "10px" }}
-                onClick={() => {
-                  openExternalUrl(
-                    getWebsiteUrl() + getWebsiteLang() + "/plugin"
-                  );
-                }}
-              >
-                <Trans>Document</Trans>
               </div>
             </div>
           </div>
@@ -693,14 +677,6 @@ const SettingDialog = () => {
 
       {!window.electronAPI?.runtime?.windowsStore && (
         <div className="setting-dialog-new-plugin">
-          <span
-            style={{ textDecoration: "underline", marginRight: "20px" }}
-            onClick={() => {
-              openExternalUrl(getPluginTutorialUrl());
-            }}
-          >
-            <Trans>Visit online version</Trans>
-          </span>
           <span
             style={{ textDecoration: "underline" }}
             onClick={() => {

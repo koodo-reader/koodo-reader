@@ -1,4 +1,5 @@
 import { CommonTool } from "../../assets/lib/kookit-extra-browser.min";
+import { runInSandbox } from "./pluginSandbox";
 import type {
   CustomRendererPluginRecord,
   CustomVoicePluginRecord,
@@ -55,21 +56,13 @@ export const verifyCustomVoicePlugin = async (plugin: unknown) => {
 export const executeCustomTranslation = (
   plugin: CustomRendererPluginRecord
 ): TranslatePlugin => {
-  window.translate = undefined;
-  eval(plugin.script);
-  if (typeof window.translate !== "function") {
-    throw new Error("Invalid custom translation plugin");
-  }
-  return window.translate;
+  return (text, from, to, _axios, config) =>
+    runInSandbox(plugin, text, from, to, config);
 };
 
 export const executeCustomDictionary = (
   plugin: CustomRendererPluginRecord
 ): DictionaryPlugin => {
-  window.getDictText = undefined;
-  eval(plugin.script);
-  if (typeof window.getDictText !== "function") {
-    throw new Error("Invalid custom dictionary plugin");
-  }
-  return window.getDictText;
+  return (text, from, to, _axios, _t, config) =>
+    runInSandbox(plugin, text, from, to, config);
 };

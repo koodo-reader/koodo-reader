@@ -36,7 +36,9 @@ const SettingSwitch = (props: SettingSwitchProps) => {
     isOrphanWidow: ConfigService.getReaderConfig("isOrphanWidow") === "yes",
     isKeepPDFBackground:
       ConfigService.getReaderConfig("isKeepPDFBackground") === "yes",
-    isAllowScript: ConfigService.getReaderConfig("isAllowScript") === "yes",
+    isAllowScript: ConfigService.getAllListConfig("allowScriptBooks").includes(
+      currentBook?.key
+    ),
     isShowTotalPage: ConfigService.getReaderConfig("isShowTotalPage") === "yes",
     isStartFromEven: ConfigService.getReaderConfig("isStartFromEven") === "yes",
     isRevertDirection:
@@ -59,6 +61,9 @@ const SettingSwitch = (props: SettingSwitchProps) => {
       ...prev,
       isSeperateStyle: ConfigService.getAllListConfig(
         "seperateStyleBooks"
+      ).includes(currentBook?.key),
+      isAllowScript: ConfigService.getAllListConfig(
+        "allowScriptBooks"
       ).includes(currentBook?.key),
     }));
   }, [currentBook?.key]);
@@ -207,7 +212,20 @@ const SettingSwitch = (props: SettingSwitchProps) => {
                 handleShowBorder(!state.isShowPageBorder);
                 handleChange("isShowPageBorder");
               } else if (propName === "isAllowScript") {
-                handleChange(propName);
+                const next = !state.isAllowScript;
+                if (next) {
+                  ConfigService.setListConfig(
+                    currentBook.key,
+                    "allowScriptBooks"
+                  );
+                } else {
+                  ConfigService.deleteListConfig(
+                    currentBook.key,
+                    "allowScriptBooks"
+                  );
+                }
+                setState((prev) => ({ ...prev, isAllowScript: next }));
+                toast(t("Change successful"));
                 setTimeout(() => {
                   BookUtil.reloadBooks(currentBook);
                 }, 500);
