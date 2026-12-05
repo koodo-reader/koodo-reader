@@ -4,6 +4,8 @@ import type { CustomRendererPluginRecord, RendererPluginType } from "./types";
 
 const SANDBOX_READY_TIMEOUT = 10_000;
 const SANDBOX_CALL_TIMEOUT = 30_000;
+// OCR 识别（尤其是视觉大模型）单次请求远慢于文本翻译，给更长的等待时间
+const SANDBOX_OCR_CALL_TIMEOUT = 120_000;
 const SANDBOX_IDLE_TIMEOUT = 60_000;
 
 /**
@@ -65,7 +67,9 @@ const RUNNER_SCRIPT = `
     invalidMessage =
       data.kind === "dictionary"
         ? "Invalid custom dictionary plugin"
-        : "Invalid custom translation plugin";
+        : data.kind === "ocr"
+          ? "Invalid custom OCR plugin"
+          : "Invalid custom translation plugin";
     locale = data.locale && typeof data.locale === "object" ? data.locale : {};
     try {
       (0, eval)(String(data.script || ""));
@@ -97,7 +101,9 @@ const RUNNER_SCRIPT = `
     var callArgs =
       plugin.kind === "dictionary"
         ? [args[0], args[1], args[2], window.axios, translateKey, args[3]]
-        : [args[0], args[1], args[2], window.axios, args[3]];
+        : plugin.kind === "ocr"
+          ? [args[0], window.axios, args[1]]
+          : [args[0], args[1], args[2], window.axios, args[3]];
     var result;
     try {
       result = plugin.fn.apply(null, callArgs);
@@ -384,12 +390,19 @@ const createSandboxRunner = async (
         console.log(`[${plugin.key}] ${text}`);
       },
       onTimeout: destroy,
+      callTimeout:
+        plugin.type === "ocr" ? SANDBOX_OCR_CALL_TIMEOUT : undefined,
     });
 
     await channel.start({
       type: "init",
       nonce: createNonce(),
-      fnName: plugin.type === "dictionary" ? "getDictText" : "translate",
+      fnName:
+        plugin.type === "dictionary"
+          ? "getDictText"
+          : plugin.type === "ocr"
+            ? "getOcrText"
+            : "translate",
       kind: plugin.type,
       script: plugin.script,
       locale: plugin.type === "dictionary" ? getLocaleMap() : undefined,
@@ -451,4 +464,17 @@ export const runInSandbox = async (
 ): Promise<string> => {
   const runner = await getSandboxRunner(plugin);
   return runner.call([text ?? "", from ?? "", to ?? "", config ?? {}]);
+};
+
+/**
+ * 在隔离 iframe 中执行自定义 OCR 插件脚本。
+ * 插件能拿到的只有 imageBase64、config，以及沙箱内置的 axios。
+ */
+export const runOcrInSandbox = async (
+  plugin: CustomRendererPluginRecord,
+  imageBase64: string,
+  config: unknown
+): Promise<string> => {
+  const runner = await getSandboxRunner(plugin);
+  return runner.call([imageBase64 ?? "", config ?? {}]);
 };

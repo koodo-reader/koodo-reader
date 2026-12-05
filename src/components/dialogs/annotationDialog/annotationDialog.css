@@ -170,6 +170,18 @@
 .active-annotation-shape-item {
   border-color: rgba(0, 0, 0, 0.4);
 }
+.annotation-option-with-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.annotation-option-label {
+  font-size: 12px;
+  white-space: nowrap;
+  user-select: none;
+  opacity: 1;
+}
 .annotation-opacity-slider {
   width: 90px;
   margin: 0;

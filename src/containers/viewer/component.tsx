@@ -62,6 +62,10 @@ import { parseWithSystemOCR } from "../../utils/request/common";
 import { isElectron } from "react-device-detect";
 import axios from "axios";
 import { getBuiltinOcr } from "../../utils/plugins/rendererRegistry";
+import {
+  executeCustomOcr,
+  isCustomRendererPlugin,
+} from "../../utils/plugins/customPlugin";
 import { getBuiltinEngineOcrWorker } from "../../utils/reader/builtinOcrUtil";
 import { resolveStoredPlugin } from "../../utils/plugins/records";
 import type { PluginConfig } from "../../utils/plugins/types";
@@ -375,10 +379,27 @@ const Viewer = (props: ViewerProps) => {
     };
 
     const builtinOcr = getBuiltinOcr(rawOcrEngine);
-    if (builtinOcr) {
+    // 除内置插件外，自定义 OCR 插件的 key 也会出现在 OCR 引擎配置中
+    const isOcrPluginEngine =
+      Boolean(builtinOcr) ||
+      (rawOcrEngine !== "official-ai-ocr" &&
+        rawOcrEngine !== "system-ocr" &&
+        rawOcrEngine !== "tesseract" &&
+        rawOcrEngine !== "paddle");
+    if (isOcrPluginEngine) {
       const record = await DatabaseService.getRecord(rawOcrEngine, "plugins");
       const plugin = record ? await resolveStoredPlugin(record) : undefined;
-      if (plugin) {
+      const ocr =
+        builtinOcr ??
+        (plugin && plugin.type === "ocr" && isCustomRendererPlugin(plugin)
+          ? executeCustomOcr(plugin)
+          : undefined);
+      if (plugin && ocr) {
+        ocrLang = getDefaultOcrLang(
+          rawOcrEngine,
+          propsRef.current.currentBook,
+          plugin
+        );
         const pluginConfig = {
           ...(plugin.config as PluginConfig),
         } as PluginConfig;
@@ -387,7 +408,7 @@ const Viewer = (props: ViewerProps) => {
         }
         externalWorker = {
           recognize: (imageBase64: string) =>
-            builtinOcr(imageBase64, axios, pluginConfig),
+            ocr(imageBase64, axios, pluginConfig),
         };
         ocrEngine = "plugin-ocr";
       } else {
