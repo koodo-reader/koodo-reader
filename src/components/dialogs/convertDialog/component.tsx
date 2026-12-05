@@ -83,7 +83,10 @@ const ConvertDialog = () => {
     }
     return true;
   });
-  const ocrLangList = getOcrLangList(getDefaultOcrEngine(currentBook));
+  const ocrLangList = getOcrLangList(
+    getDefaultOcrEngine(currentBook),
+    plugins.find((item) => item.key === getDefaultOcrEngine(currentBook))
+  );
 
   return (
     <div
@@ -276,7 +279,10 @@ const ConvertDialog = () => {
                 );
                 if (ocrLang) return ocrLang;
                 const currentLang = ConfigService.getReaderConfig("lang");
-                const match = getOcrLangList(ocrEngine).find(
+                const match = getOcrLangList(
+                  ocrEngine,
+                  plugins.find((item) => item.key === ocrEngine)
+                ).find(
                   (o: any) => o.lang === currentLang
                 );
                 return match ? match.value : "";

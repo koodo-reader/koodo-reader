@@ -2151,10 +2151,16 @@ export const getDefaultOcrEngine = (currentBook: any) => {
     return "system-ocr";
   }
 };
-export const getOcrLangList = (engine: string) => {
+export const getOcrLangList = (engine: string, plugin?: Plugin) => {
   const pluginDefinition = getBuiltinPluginDefinition(engine);
-  if (pluginDefinition?.type === "ocr") {
-    const langList = pluginDefinition.langList;
+  // 内置 OCR 插件以目录定义为准，自定义 OCR 插件则由调用方传入已安装的记录
+  const langList =
+    pluginDefinition?.type === "ocr"
+      ? pluginDefinition.langList
+      : plugin?.type === "ocr"
+        ? plugin.langList
+        : undefined;
+  if (langList) {
     if (Array.isArray(langList)) {
       if (langList.length <= 1) {
         return [];
@@ -2167,7 +2173,7 @@ export const getOcrLangList = (engine: string) => {
     }
     if (
       Object.keys(langList).length <= 1 &&
-      !pluginDefinition.defaultConfig.language
+      !pluginDefinition?.defaultConfig.language
     ) {
       return [];
     }
@@ -2206,10 +2212,14 @@ export const getOcrLangList = (engine: string) => {
   }
   return list;
 };
-export const getDefaultOcrLang = (engine: string, currentBook: any) => {
+export const getDefaultOcrLang = (
+  engine: string,
+  currentBook: any,
+  plugin?: Plugin
+) => {
   const pluginDefinition = getBuiltinPluginDefinition(engine);
-  if (pluginDefinition?.type === "ocr") {
-    const pluginLangList = getOcrLangList(engine);
+  if (pluginDefinition?.type === "ocr" || plugin?.type === "ocr") {
+    const pluginLangList = getOcrLangList(engine, plugin);
     if (pluginLangList.length === 0) {
       return "";
     }
