@@ -1,15 +1,16 @@
 import { CommonTool } from "../../assets/lib/kookit-extra-browser.min";
-import { runInSandbox } from "./pluginSandbox";
+import { runInSandbox, runOcrInSandbox } from "./pluginSandbox";
 import type {
   CustomRendererPluginRecord,
   CustomVoicePluginRecord,
   DictionaryPlugin,
+  OCRPlugin,
   RendererPluginType,
   TranslatePlugin,
 } from "./types";
 
 const isRendererPluginType = (type: unknown): type is RendererPluginType =>
-  type === "translation" || type === "dictionary";
+  type === "translation" || type === "dictionary" || type === "ocr";
 
 export const isCustomRendererPlugin = (
   plugin: unknown
@@ -65,4 +66,11 @@ export const executeCustomDictionary = (
 ): DictionaryPlugin => {
   return (text, from, to, _axios, _t, config) =>
     runInSandbox(plugin, text, from, to, config);
+};
+
+export const executeCustomOcr = (
+  plugin: CustomRendererPluginRecord
+): OCRPlugin => {
+  return (imageBase64, _axios, config) =>
+    runOcrInSandbox(plugin, imageBase64, config);
 };
