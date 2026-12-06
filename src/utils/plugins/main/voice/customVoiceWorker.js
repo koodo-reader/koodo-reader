@@ -7,15 +7,19 @@ const path = require("path");
 
 // 只允许插件直接 require 这些 npm 包。
 // 新增包时需同步 package.json 的 asarUnpack（打包后不在 app.asar 内才能加载）。
+// crypto-js 不在其中：哈希/加密请使用 Node 内置 crypto。
+// zip 解压（ChatTTS）只由内置插件在主进程完成，sandbox 不支持 jszip / adm-zip。
 const ALLOWED_PACKAGES = new Set([
   "axios",
   "qs",
-  "crypto-js",
   "uuid",
   "form-data",
-  "fs-extra",
 ]);
 
+// 插件代码直接 require 的白名单。网络类 builtin 不在其中：
+// 自定义语音插件应通过 axios 访问网络，不要直接 require http/https/net/tls/dns。
+// 注意：这不是网络边界——axios 等依赖内部的 require 不经过 sandboxRequire，
+// process.getBuiltinModule 也可以绕过；真正限制网络需要 OS 级隔离。
 const ALLOWED_BUILTINS = new Set([
   "fs",
   "path",
@@ -27,17 +31,14 @@ const ALLOWED_BUILTINS = new Set([
   "url",
   "events",
   "querystring",
-  "http",
-  "https",
-  "net",
-  "tls",
-  "dns",
   "assert",
   "string_decoder",
   "os",
 ]);
 
-// 即使插件通过 Module 内部 API 绕过下面的 require 包装，这些模块也会被拒绝
+// 即使插件通过 Module 内部 API 绕过下面的 require 包装，这些模块也会被拒绝。
+// 注意：process.getBuiltinModule / 动态 import 不经过这个列表，
+// sqlite 的真正屏障是启动参数里的 --no-experimental-sqlite。
 const DENIED_BUILTINS = new Set([
   "child_process",
   "cluster",
@@ -47,6 +48,7 @@ const DENIED_BUILTINS = new Set([
   "v8",
   "repl",
   "dgram",
+  "sqlite",
 ]);
 
 const normalizeName = (request) =>
