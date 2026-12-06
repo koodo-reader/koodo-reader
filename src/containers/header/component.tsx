@@ -29,6 +29,7 @@ import BookUtil from "../../utils/file/bookUtil";
 import {
   checkBrokenDatabase,
   checkMissingBook,
+  confirmBrowserStorageWarningAsync,
   generateSyncRecord,
   getBookPartialMd5,
   getTaskStats,
@@ -668,6 +669,8 @@ const Header = (props: HeaderProps) => {
           (status.needsReauthorization || !status.hasAccess)
         ) {
           handleLocalFileDialog(true);
+        } else if (!LocalFileManager.isSupported()) {
+          await confirmBrowserStorageWarningAsync();
         }
       }
       handleCloudSyncFunc(async (userInfo?: any) => {

@@ -211,6 +211,48 @@ export const vexComfirmAsync = (
     });
   });
 };
+/**
+ * Warn new web users that browser cache storage may be cleared by the system.
+ * Resolves true when storing in the browser cache may proceed, false when the
+ * user wants to go back to the storage location selection.
+ */
+export const confirmBrowserStorageWarningAsync = async (
+  isChoosingBrowserStorage = false
+): Promise<boolean> => {
+  if (
+    isElectron ||
+    ConfigService.getItem("isNewUser") !== "yes" ||
+    ConfigService.getItem("isStorageWarningShown") === "yes"
+  ) {
+    return true;
+  }
+  const message =
+    "Your data is stored in the browser cache and may be cleared by the system at any time. To reduce the risk of data loss, please download the desktop app, or switch to a Chromium-based browser such as Chrome or Edge and save your data in a local folder.";
+  if (isChoosingBrowserStorage) {
+    const reconsider = await vexComfirmAsync(
+      message,
+      "Think about it",
+      "Still insist"
+    );
+    if (reconsider) {
+      // Keep the warning for the next attempt, the user has not decided yet.
+      return false;
+    }
+  } else {
+    const confirmed = await vexComfirmAsync(
+      message,
+      "Download desktop app",
+      "I understand"
+    );
+    if (confirmed) {
+      openExternalUrl(
+        getWebsiteUrl() + getWebsiteLang() + "/download?version=stable"
+      );
+    }
+  }
+  ConfigService.setItem("isStorageWarningShown", "yes");
+  return true;
+};
 const NAMESPACE = "__KOODO_EXTENSION__";
 
 export type KoodoExtensionInfo = {
