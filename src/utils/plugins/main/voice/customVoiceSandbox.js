@@ -2,7 +2,12 @@
 // 插件脚本不在主进程 eval，而是在独立的 ELECTRON_RUN_AS_NODE 子进程中执行：
 // - Node Permission Model 把文件系统限制在 jail（dirPath/tts）
 // - --no-addons 禁止加载原生模块
+// - --no-experimental-sqlite 关闭 node:sqlite（它会绕过 permission model 的 fs 限制）
 // - worker 内部再做 require 白名单（见 customVoiceWorker.js）
+//
+// 注意：这不是对抗恶意代码的安全边界。process.kill 不受 permission model 限制，
+// 插件仍可杀死父进程；网络（含 localhost / Unix socket / 命名管道）也不受限制，
+// 可借本机无认证服务（如 Docker socket）获得更高权限。真正的隔离需要 OS 级沙箱。
 const { fork } = require("child_process");
 const fs = require("fs");
 const path = require("path");
@@ -12,6 +17,11 @@ const { ensureTTSDir } = require("./ttsCache");
 const REQUEST_TIMEOUT_MS = 120 * 1000;
 const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
 const MAX_WORKERS = 3;
+// 限制子进程堆内存与向主进程/日志的输出，避免插件拖垮整个应用
+const WORKER_MAX_HEAP_MB = 256;
+const MAX_RESULT_LENGTH = 1024 * 1024;
+const MAX_LOG_CHUNK_LENGTH = 8 * 1024;
+const MAX_LOG_TOTAL_LENGTH = 256 * 1024;
 const MINIMAL_ENV_KEYS = [
   "SystemRoot",
   "TEMP",
@@ -69,12 +79,33 @@ const validateAudioResult = (result, jailDir) => {
     }
     return result;
   }
-  if (path.isAbsolute(result) && !isPathInside(jailDir, result)) {
-    throw new Error(
-      "Custom voice plugin returned an audio path outside the cache directory"
-    );
+  if (path.isAbsolute(result)) {
+    if (!isPathInside(jailDir, result)) {
+      throw new Error(
+        "Custom voice plugin returned an audio path outside the cache directory"
+      );
+    }
+    return result;
   }
-  return result;
+  // 相对路径和远程 URL 无法保证落在缓存目录内，统一拒绝
+  throw new Error(
+    "Custom voice plugin must return an audio file path inside the cache directory"
+  );
+};
+
+const isResultTooLarge = (result) => {
+  if (typeof result === "string") {
+    return result.length > MAX_RESULT_LENGTH;
+  }
+  try {
+    const serialized = JSON.stringify(result);
+    return (
+      typeof serialized !== "string" ||
+      serialized.length > MAX_RESULT_LENGTH
+    );
+  } catch {
+    return true;
+  }
 };
 
 const buildSandboxEnv = () => {
@@ -123,6 +154,9 @@ const createCustomVoiceSandbox = ({ appPath }) => {
   const buildExecArgv = (jailDir) => [
     "--permission",
     "--no-addons",
+    `--max-old-space-size=${WORKER_MAX_HEAP_MB}`,
+    // node:sqlite 直接读写文件，不经过 permission model 的 fs 检查
+    "--no-experimental-sqlite",
     ...getReadPaths(jailDir).map((dir) => `--allow-fs-read=${dir}`),
     `--allow-fs-write=${jailDir}`,
   ];
@@ -202,12 +236,23 @@ const createCustomVoiceSandbox = ({ appPath }) => {
       );
     }, REQUEST_TIMEOUT_MS);
 
-    child.stdout.on("data", (data) => {
-      console.log(`[custom-voice-plugin] ${String(data).trim()}`);
-    });
-    child.stderr.on("data", (data) => {
-      console.error(`[custom-voice-plugin] ${String(data).trim()}`);
-    });
+    // 插件输出限流：单块截断 + 单 worker 总量上限，避免刷爆日志文件
+    let logBytes = 0;
+    const forwardOutput = (stream, write) => {
+      stream.on("data", (data) => {
+        if (logBytes >= MAX_LOG_TOTAL_LENGTH) return;
+        const text = String(data);
+        const limit = Math.min(
+          MAX_LOG_CHUNK_LENGTH,
+          MAX_LOG_TOTAL_LENGTH - logBytes
+        );
+        const chunk = text.slice(0, limit);
+        logBytes += chunk.length;
+        write(`[custom-voice-plugin] ${chunk.trim()}`);
+      });
+    };
+    forwardOutput(child.stdout, console.log);
+    forwardOutput(child.stderr, console.error);
 
     child.on("message", (message) => {
       if (!message || typeof message !== "object") return;
@@ -231,6 +276,12 @@ const createCustomVoiceSandbox = ({ appPath }) => {
       clearTimeout(pending.timer);
       entry.pending.delete(message.id);
       if (message.ok) {
+        if (isResultTooLarge(message.result)) {
+          const error = new Error("Custom voice plugin result is too large");
+          pending.reject(error);
+          stopWorker(entry, error);
+          return;
+        }
         pending.resolve(message.result);
       } else {
         pending.reject(new Error(message.error || "Custom voice plugin error"));
@@ -347,9 +398,13 @@ const createCustomVoiceSandbox = ({ appPath }) => {
       }
 
       const result = await resultPromise;
-      return method === "getAudioPath"
-        ? validateAudioResult(result, jailDir)
-        : result;
+      if (method === "getAudioPath") {
+        return validateAudioResult(result, jailDir);
+      }
+      if (!Array.isArray(result)) {
+        throw new Error("Custom voice plugin returned an invalid voice list");
+      }
+      return result;
     } finally {
       entry.active -= 1;
       scheduleIdleStop(entry);
