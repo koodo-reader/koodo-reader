@@ -860,6 +860,8 @@
   "Minimize": "最小化",
   "Maximize": "最大化",
   "When closing the window, the app will minimize to the system tray instead of quitting": "关闭窗口时，应用将最小化到系统托盘，而不是退出",
+  "Use system window title bar": "使用系统窗口标题栏",
+  "Show the minimize, maximize and close buttons in the system title bar instead of the built-in immersive title bar. Applies to reading windows opened afterwards": "将最小化、最大化、关闭按钮显示在系统标题栏中，而不是内嵌在阅读界面里。对之后打开的阅读窗口生效",
   "Book won't be opened in a separate window but directly opened in the main window": "图书不会在一个单独的窗口打开，而是直接在主窗口打开",
   "Error happened": "出错了",
   "Text indentation": "首行缩进",

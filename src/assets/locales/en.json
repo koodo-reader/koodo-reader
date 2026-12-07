@@ -871,6 +871,8 @@
   "Open Console": "Open Console",
   "Maximize": "Maximize",
   "When closing the window, the app will minimize to the system tray instead of quitting": "When closing the window, the app will minimize to the system tray instead of quitting",
+  "Use system window title bar": "Use system window title bar",
+  "Show the minimize, maximize and close buttons in the system title bar instead of the built-in immersive title bar. Applies to reading windows opened afterwards": "Show the minimize, maximize and close buttons in the system title bar instead of the built-in immersive title bar. Applies to reading windows opened afterwards",
   "Data": "Data",
   "View": "View",
   "Select format": "Select format",

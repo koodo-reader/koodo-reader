@@ -402,12 +402,15 @@ const getReaderWindowChromeOptions = (isMergeWord) => {
   if (isMergeWord === "yes") {
     return { frame: false };
   }
-  if (isDev) {
+  if (isDev || store.get("isUseSystemTitleBar") === "yes") {
     return { frame: true };
   }
   return { frame: false };
 };
 const bindReaderWindowState = (win) => {
+  // 记录创建时的边框形态，渲染进程据此决定是否内置最小化/最大化/关闭按钮
+  const chromeOptions = getReaderWindowChromeOptions(store.get("isMergeWord"));
+  win.hasSystemTitleBar = chromeOptions.frame;
   const sendState = (isFullScreen) => {
     if (!win || win.isDestroyed()) return;
     win.webContents.send("reader-window-state", {
@@ -1949,6 +1952,10 @@ const createMainWin = () => {
     }
     return "pong";
   });
+  ipcMain.handle("set-system-title-bar", async (event, config) => {
+    store.set("isUseSystemTitleBar", config.isUseSystemTitleBar);
+    return "pong";
+  });
   ipcMain.handle("open-explorer-folder", async (event, config) => {
     const { shell } = require("electron");
     if (config.isFolder) {
@@ -2054,6 +2061,7 @@ const createMainWin = () => {
     return {
       isMaximized: !!win && win.isMaximized(),
       isFullScreen: !!win && win.isFullScreen(),
+      hasSystemTitleBar: !!win && !!win.hasSystemTitleBar,
     };
   });
   ipcMain.handle("reader-window-close", (event) => {
