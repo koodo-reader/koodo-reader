@@ -9,6 +9,7 @@ export interface WindowControlsProps {
 export interface ReaderWindowState {
   isMaximized: boolean;
   isFullScreen: boolean;
+  hasSystemTitleBar?: boolean;
 }
 
 declare var window: any;
@@ -16,6 +17,7 @@ declare var window: any;
 const WindowControls = (props: WindowControlsProps) => {
   const [isMaximized, setIsMaximized] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
+  const [hasSystemTitleBar, setHasSystemTitleBar] = useState(false);
 
   useEffect(() => {
     const api = window.electronAPI;
@@ -26,6 +28,7 @@ const WindowControls = (props: WindowControlsProps) => {
         if (!state) return;
         setIsMaximized(!!state.isMaximized);
         setIsFullScreen(!!state.isFullScreen);
+        setHasSystemTitleBar(!!state.hasSystemTitleBar);
       })
       .catch(() => undefined);
     const unsubscribe = api.on(
@@ -59,7 +62,7 @@ const WindowControls = (props: WindowControlsProps) => {
     window.electronAPI.invoke("reader-window-close", "ping");
   };
 
-  if (isFullScreen) return null;
+  if (isFullScreen || hasSystemTitleBar) return null;
   const { t, isMacOS } = props;
   const minimizeButton = (
     <button

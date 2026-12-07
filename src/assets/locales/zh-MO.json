@@ -663,6 +663,8 @@
   "Please upgrade to Pro to unlock more daily free quota or wait until the quota resets. You can also use other TTS voices instead.": "請升級到專業版以解鎖更多每日免費配額，或等待配額重置。您也可以使用其他 TTS 語音替代。",
   "Minimize to tray on close": "關閉時最小化到系統托盤",
   "When closing the window, the app will minimize to the system tray instead of quitting": "關閉視窗時，應用程式將最小化到系統托盤，而不是退出",
+  "Use system window title bar": "使用系統視窗標題列",
+  "Show the minimize, maximize and close buttons in the system title bar instead of the built-in immersive title bar. Applies to reading windows opened afterwards": "將最小化、最大化、關閉按鈕顯示在系統標題列中，而不是內嵌在閱讀介面裡。對之後開啟的閱讀視窗生效",
   "Data": "數據",
   "View": "檢視",
   "Select format": "選擇格式",
