@@ -74,6 +74,8 @@ const BookList = () => {
   }));
 
   const stateRef = useLatest(state);
+  // 列表代际：整表刷新时自增，在途的 load-more 结果据此丢弃，避免同一页被追加两次
+  const loadTokenRef = useRef(0);
 
   const handleKeyFilter = (items: any[], arr: string[]) => {
     let itemArr: any[] = [];
@@ -256,6 +258,7 @@ const BookList = () => {
   const loadFullBooksData = async (
     displayedBooksCount = stateRef.current.displayedBooksCount
   ) => {
+    const loadToken = ++loadTokenRef.current;
     const { books } = handleBooks();
     const displayedBooks = books.slice(0, displayedBooksCount);
 
@@ -275,6 +278,10 @@ const BookList = () => {
       }
     }
 
+    if (loadToken !== loadTokenRef.current) {
+      // 期间又发生了整表刷新，这份数据已过期
+      return;
+    }
     setState((prevState) => ({ ...prevState, fullBooksData }));
   };
 
@@ -295,11 +302,14 @@ const BookList = () => {
       return;
     }
 
+    const loadToken = loadTokenRef.current;
+    // 页长在入口取一次，保证切片起点和页长同源（窗口在 100ms 内变化时不至于错位）
+    const pageSize = getBookCountPerPage();
     setState((prevState) => ({ ...prevState, isLoadingMore: true }));
     handleLoadMore(true);
     setTimeout(async () => {
       const newDisplayedBooksCount = Math.min(
-        displayedBooksCount + getBookCountPerPage(),
+        displayedBooksCount + pageSize,
         books.length
       );
 
@@ -322,12 +332,22 @@ const BookList = () => {
         }
       }
 
-      setState((prevState) => ({
-        ...prevState,
-        displayedBooksCount: newDisplayedBooksCount,
-        isLoadingMore: false,
-        fullBooksData: [...stateRef.current.fullBooksData, ...newFullBooksData],
-      }));
+      if (loadToken !== loadTokenRef.current) {
+        // 列表在这期间被整表刷新，这一页已过期；重置逻辑已把 isLoadingMore 置回 false
+        return;
+      }
+      setState((prevState) => {
+        const loadedKeys = new Set(prevState.fullBooksData.map((b) => b.key));
+        return {
+          ...prevState,
+          displayedBooksCount: newDisplayedBooksCount,
+          isLoadingMore: false,
+          fullBooksData: [
+            ...prevState.fullBooksData,
+            ...newFullBooksData.filter((b) => !loadedKeys.has(b.key)),
+          ],
+        };
+      });
     }, 100);
   };
 
@@ -444,6 +464,7 @@ const BookList = () => {
     const prevReadingStatusFilter = prevReadingStatusFilterRef.current;
     prevReadingStatusFilterRef.current = state.readingStatusFilter;
     if (prevReadingStatusFilter !== state.readingStatusFilter) {
+      setState((prevState) => ({ ...prevState, isLoadingMore: false }));
       loadFullBooksData();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
