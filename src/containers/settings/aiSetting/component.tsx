@@ -238,12 +238,13 @@ const AISetting = () => {
           "Content-Type": "application/json",
           Authorization: `Bearer ${apiKey}`,
         },
+        // 不传 max_tokens：OpenAI gpt-5/o 系列等模型会以 400 拒绝该参数，
+        // 且与正式对话（chatStream）的请求体保持一致
         JSON.stringify({
           model: modelId,
           messages: [
             { role: "user", content: "Hi, just testing. Reply with OK." },
           ],
-          max_tokens: 10,
         })
       );
       if (!response.ok) {
