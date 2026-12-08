@@ -547,11 +547,10 @@ const applyProxyToSession = async () => {
   } catch (error) {
     agent = null;
   }
-  const authentication = config.username
-    ? `${encodeURIComponent(config.username)}:${encodeURIComponent(config.password || "")}@`
-    : "";
+  // Chromium 的 proxyRules 不接受 user:pass@（带凭据的规则会被整条丢弃并
+  // 回落 DIRECT），HTTP 代理认证改由下面的 app.on("login") 在 407 时提供。
   if (config.type === "http") {
-    const proxyAddress = `${authentication}${config.host}:${config.port}`;
+    const proxyAddress = `${config.host}:${config.port}`;
     await defaultSession.setProxy({
       proxyRules: `http=${proxyAddress};https=${proxyAddress}`,
     });
@@ -565,6 +564,32 @@ const applyProxyToSession = async () => {
     http.globalAgent = agent;
   }
 };
+// 渲染进程发起请求时，Chromium 无法使用 proxyRules 里的凭据，只会在收到
+// 407 后触发 login 事件；这里按当前 proxyConfig 补上 HTTP 代理的账密。
+// SOCKS5 不会走到这里（Chromium 只提供 no-auth 方法，没有 challenge 流程）。
+// 限流：密码错时 Chromium 会反复重挑战（上限 32 次才报 ERR_TOO_MANY_RETRIES），
+// 这里每个代理/认证域最多应答 3 次，避免把一个页面变成几十次错误的认证尝试。
+const proxyAuthAttempts = new Map();
+app.on("login", (event, webContents, details, authInfo, callback) => {
+  const config = store.get("proxyConfig");
+  const isHttpProxyEnabled =
+    config &&
+    config.type === "http" &&
+    config.enabled !== false &&
+    config.host &&
+    config.username;
+  if (!isHttpProxyEnabled || !authInfo.isProxy) {
+    return;
+  }
+  const attemptKey = `${authInfo.host}:${authInfo.port}|${authInfo.realm || ""}`;
+  const attempts = proxyAuthAttempts.get(attemptKey) || 0;
+  if (attempts >= 3) {
+    return;
+  }
+  proxyAuthAttempts.set(attemptKey, attempts + 1);
+  event.preventDefault();
+  callback(config.username, config.password || "");
+});
 // Simple encryption function
 const encrypt = (text, key) => {
   let result = "";
@@ -1493,6 +1518,7 @@ const createMainWin = () => {
       password: type === "none" ? "" : password || "",
     };
     store.set("proxyConfig", configToStore);
+    proxyAuthAttempts.clear();
     await applyProxyToSession();
     return { ok: true };
   });
