@@ -978,11 +978,20 @@ const createMainWin = () => {
         const progress = ((downloadedSize / totalSize) * 100).toFixed(2);
         const downloadedMB = (downloadedSize / 1024 / 1024).toFixed(2);
         const totalMB = (totalSize / 1024 / 1024).toFixed(2);
+        if (!mainWin || mainWin.isDestroyed()) return;
         mainWin.webContents.send("download-app-progress", {
           progress,
           downloadedMB,
           totalMB,
         });
+      });
+      // 取消下载或网络中断时，res 的 error 事件无人处理会让主进程崩溃
+      res.on("error", (err) => {
+        console.error("下载更新包失败:", err.message);
+        file.destroy();
+      });
+      file.on("error", (err) => {
+        console.error("写入更新包失败:", err.message);
       });
 
       res.pipe(file);
@@ -1019,6 +1028,11 @@ const createMainWin = () => {
           console.error(`spawn 执行异常: ${err.message}`);
         }
       });
+    });
+    // 请求本身失败（断网、取消下载）时同样不能让 error 事件冒泡到主进程
+    downloadRequest.on("error", (err) => {
+      console.error("请求更新包失败:", err.message);
+      file.destroy();
     });
   });
   ipcMain.handle("open-book", (event, config) => {
@@ -2464,6 +2478,11 @@ app.on("ready", async () => {
 });
 app.on("before-quit", () => {
   isQuitting = true;
+  // 退出时中止还在进行的更新包下载，避免响应回调继续访问已销毁的主窗口
+  if (downloadRequest) {
+    downloadRequest.destroy();
+    downloadRequest = null;
+  }
   customVoiceSandbox.dispose();
   destroyDiscordRPC();
 });
