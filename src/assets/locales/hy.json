@@ -1017,7 +1017,7 @@
   "Proxy username": "Պրոքսի օգտանուն",
   "Proxy password": "Պրոքսի գաղտնաբառ",
   "Test connection": "Ստուգել կապը",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "SOCKS5 նույնականացումը չի աջակցվում ներածրագրային հարցումների համար; փոխարենը օգտագործեք HTTP պրոքսի",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "SOCKS5 նույնականացումը չի աջակցվում ներածրագրային հարցումների համար; փոխարենը օգտագործեք HTTP պրոքսի",
   "Save failed": "Պահպանումը ձախողվեց",
   "Please enter host and port": "Խնդրում ենք մուտքագրել հոսթը և պորտը",
   "TTS highlight style": "TTS ընդգծման ոճ",

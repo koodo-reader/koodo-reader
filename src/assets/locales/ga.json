@@ -1017,7 +1017,7 @@
   "Proxy username": "Ainm úsáideora seachfhreastalaí",
   "Proxy password": "Pasfhocal seachfhreastalaí",
   "Test connection": "Ceangal tástála",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "Ní thacaítear le fíordheimhniú SOCKS5 le haghaidh iarratais i bhfeidhmchláir; úsáid seachfhreastalaí HTTP ina ionad sin",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "Ní thacaítear le fíordheimhniú SOCKS5 le haghaidh iarratais i bhfeidhmchláir; úsáid seachfhreastalaí HTTP ina ionad sin",
   "Save failed": "Theip ar shábháil",
   "Please enter host and port": "Cuir isteach an t-óstach agus an port",
   "TTS highlight style": "Stíl aibhsithe TTS",

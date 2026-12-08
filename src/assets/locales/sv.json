@@ -1017,7 +1017,7 @@
   "Proxy username": "Användarnamn för proxy",
   "Proxy password": "Lösenord för proxy",
   "Test connection": "Testa anslutningen",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "SOCKS5-autentisering stöds inte för förfrågningar från appen. Använd en HTTP-proxy i stället",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "SOCKS5-autentisering stöds inte för förfrågningar från appen. Använd en HTTP-proxy i stället",
   "Save failed": "Det gick inte att spara",
   "Please enter host and port": "Ange värd och port",
   "TTS highlight style": "Markering vid uppläsning",

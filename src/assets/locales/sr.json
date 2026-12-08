@@ -1017,7 +1017,7 @@
   "Proxy username": "Korisničko ime proksija",
   "Proxy password": "Proksi lozinka",
   "Test connection": "Testirajte vezu",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "ZZPROT0ZZ autentifikacija nije podržana za zahteve u aplikaciji; umesto toga koristite ZZPROT1ZZ proki",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "ZZPROT0ZZ autentifikacija nije podržana za zahteve u aplikaciji; umesto toga koristite ZZPROT1ZZ proki",
   "Save failed": "Čuvanje nije uspelo",
   "Please enter host and port": "Unesite host i port",
   "TTS highlight style": "ZZPROT0ZZ stil isticanja",

@@ -631,15 +631,20 @@ const MoreSetting = () => {
                 />
               </div>
               {showSocksAuthWarning && (
-                <p
-                  className="setting-option-subtitle"
-                  style={{ color: "#d6732d" }}
+                <div
+                  className="token-dialog-tip"
+                  style={{
+                    marginTop: "10px",
+                    fontSize: "13px",
+                    lineHeight: "16px",
+                    color: "rgba(231, 69, 69, 0.8)",
+                  }}
                 >
                   <Trans>
-                    SOCKS5 authentication is not supported for in-app requests;
-                    use HTTP proxy instead
+                    SOCKS5 authentication is not supported for some in-app
+                    requests; use HTTP proxy instead
                   </Trans>
-                </p>
+                </div>
               )}
               <div
                 className="setting-dialog-new-title"

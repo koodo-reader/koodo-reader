@@ -1017,7 +1017,7 @@
   "Proxy username": "Uživatelské jméno proxy",
   "Proxy password": "Heslo pro proxy",
   "Test connection": "Test připojení",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "Ověření SOCKS5 není podporováno pro požadavky v aplikaci; místo toho použijte proxy HTTP",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "Ověření SOCKS5 není podporováno pro požadavky v aplikaci; místo toho použijte proxy HTTP",
   "Save failed": "Uložení se nezdařilo",
   "Please enter host and port": "Zadejte hostitele a port",
   "TTS highlight style": "Styl zvýraznění TTS",

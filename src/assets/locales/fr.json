@@ -1017,7 +1017,7 @@
   "Proxy username": "Nom d'utilisateur du proxy",
   "Proxy password": "Mot de passe du proxy",
   "Test connection": "Tester la connexion",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "L'authentification SOCKS5 n'est pas prise en charge pour les requêtes intégrées ; utilisez un proxy HTTP à la place",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "L'authentification SOCKS5 n'est pas prise en charge pour les requêtes intégrées ; utilisez un proxy HTTP à la place",
   "Save failed": "Échec de l'enregistrement",
   "Please enter host and port": "Veuillez entrer l'hôte et le port",
   "TTS highlight style": "Style de surlignage TTS",
