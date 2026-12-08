@@ -1017,7 +1017,7 @@
   "Proxy username": "プロキシユーザー名",
   "Proxy password": "プロキシパスワード",
   "Test connection": "接続をテスト",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "アプリ内リクエストは SOCKS5 認証に対応していません。代わりに HTTP プロキシを使用してください",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "アプリ内リクエストは SOCKS5 認証に対応していません。代わりに HTTP プロキシを使用してください",
   "Save failed": "保存に失敗しました",
   "Please enter host and port": "ホストとポートを入力してください",
   "TTS highlight style": "TTS ハイライトスタイル",

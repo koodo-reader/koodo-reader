@@ -1017,7 +1017,7 @@
   "Proxy username": "Proxy brugernavn",
   "Proxy password": "Proxy-adgangskode",
   "Test connection": "Test forbindelse",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "SOCKS5-godkendelse understøttes ikke for anmodninger i appen; brug HTTP proxy i stedet",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "SOCKS5-godkendelse understøttes ikke for anmodninger i appen; brug HTTP proxy i stedet",
   "Save failed": "Gem mislykkedes",
   "Please enter host and port": "Indtast venligst vært og port",
   "TTS highlight style": "TTS fremhæve stil",

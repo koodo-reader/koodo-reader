@@ -1017,7 +1017,7 @@
   "Proxy username": "Имя пользователя прокси",
   "Proxy password": "Пароль прокси",
   "Test connection": "Проверить соединение",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "Аутентификация SOCKS5 не поддерживается для запросов внутри приложения; используйте HTTP-прокси",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "Аутентификация SOCKS5 не поддерживается для запросов внутри приложения; используйте HTTP-прокси",
   "Save failed": "Не удалось сохранить",
   "Please enter host and port": "Пожалуйста, введите хост и порт",
   "TTS highlight style": "Стиль выделения при озвучивании",

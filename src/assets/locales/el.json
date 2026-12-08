@@ -1017,7 +1017,7 @@
   "Proxy username": "Όνομα χρήστη διακομιστή μεσολάβησης",
   "Proxy password": "Κωδικός πρόσβασης διακομιστή μεσολάβησης",
   "Test connection": "Δοκιμαστική σύνδεση",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "Ο έλεγχος ταυτότητας SOCKS5 δεν υποστηρίζεται για αιτήματα εντός εφαρμογής. αντ' αυτού χρησιμοποιήστε διακομιστή μεσολάβησης HTTP",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "Ο έλεγχος ταυτότητας SOCKS5 δεν υποστηρίζεται για αιτήματα εντός εφαρμογής. αντ' αυτού χρησιμοποιήστε διακομιστή μεσολάβησης HTTP",
   "Save failed": "Η αποθήκευση απέτυχε",
   "Please enter host and port": "Εισαγάγετε τον κεντρικό υπολογιστή και τη θύρα",
   "TTS highlight style": "Στυλ τονισμού TTS",

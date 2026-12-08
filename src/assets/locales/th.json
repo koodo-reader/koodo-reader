@@ -1017,7 +1017,7 @@
   "Proxy username": "ชื่อผู้ใช้พร็อกซี",
   "Proxy password": "รหัสผ่านพร็อกซี",
   "Test connection": "ทดสอบการเชื่อมต่อ",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "คำขอภายในแอปไม่รองรับการยืนยันตัวตนแบบ SOCKS5; ให้ใช้พร็อกซี HTTP แทน",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "คำขอภายในแอปไม่รองรับการยืนยันตัวตนแบบ SOCKS5; ให้ใช้พร็อกซี HTTP แทน",
   "Save failed": "บันทึกล้มเหลว",
   "Please enter host and port": "กรุณากรอกโฮสต์และพอร์ต",
   "TTS highlight style": "สไตล์การเน้น TTS",

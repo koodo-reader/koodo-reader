@@ -1017,7 +1017,7 @@
   "Proxy username": "Proxy felhasználónév",
   "Proxy password": "Proxy jelszó",
   "Test connection": "Teszt kapcsolat",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "A SOCKS5 hitelesítés nem támogatott alkalmazáson belüli kérések esetén; használja helyette a HTTP proxyt",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "A SOCKS5 hitelesítés nem támogatott alkalmazáson belüli kérések esetén; használja helyette a HTTP proxyt",
   "Save failed": "A mentés nem sikerült",
   "Please enter host and port": "Kérjük, adja meg a gazdagépet és a portot",
   "TTS highlight style": "TTS kiemelési stílus",

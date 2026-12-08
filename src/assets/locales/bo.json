@@ -1017,7 +1017,7 @@
   "Proxy username": "བར་སྣེའི་བེད་སྤྱོད་པའི་མིང་།",
   "Proxy password": "བར་སྣེའི་གསང་ཨང།",
   "Test connection": "འབྲེལ་ལམ་ཚོད་ལྟ།",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "བེད་སྤྱོད་ཡོ་ཆས་ནང་གི་ཞུ་གཏུགས་ལ་SOCKS5 ངོས་འཛིན་མི་རྒྱབ། དཔེར་དུ་HTTP་བར་སྣེ་བེད་སྤྱོད་བྱེད།",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "བེད་སྤྱོད་ཡོ་ཆས་ནང་གི་ཞུ་གཏུགས་ལ་SOCKS5 ངོས་འཛིན་མི་རྒྱབ། དཔེར་དུ་HTTP་བར་སྣེ་བེད་སྤྱོད་བྱེད།",
   "Save failed": "ཉར་པ་ཁེལ་མེད།",
   "Please enter host and port": "མཁོ་གཞི་དང་སྒོ་ཨང་ཞུ།",
   "TTS highlight style": "TTS གསལ་སྟོན་གྱི་རྣམ་པ།",

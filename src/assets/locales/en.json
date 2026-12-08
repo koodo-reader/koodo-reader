@@ -1114,7 +1114,7 @@
   "Proxy username": "Proxy username",
   "Proxy password": "Proxy password",
   "Test connection": "Test connection",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead",
   "Save failed": "Save failed",
   "Please enter host and port": "Please enter host and port",
   "No local dictionaries imported yet": "No local dictionaries imported yet",

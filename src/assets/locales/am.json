@@ -1017,7 +1017,7 @@
   "Proxy username": "የፕሮክሲ ተጠቃሚ ስም",
   "Proxy password": "የፕሮክሲ የይለፍ ቃል",
   "Test connection": "ግንኙነት ፈትሽ",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "ለኢን-አፕ ጥያቄዎች የSOCKS5 ማረጋገጫ አይደገፍም; በምትኩ የHTTP ፕሮክሲ ይጠቀሙ",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "ለኢን-አፕ ጥያቄዎች የSOCKS5 ማረጋገጫ አይደገፍም; በምትኩ የHTTP ፕሮክሲ ይጠቀሙ",
   "Save failed": "ማስቀመጥ አልተሳካም",
   "Please enter host and port": "እባክዎ ሆስት እና ፖርት ያስገቡ",
   "TTS highlight style": "የTTS ማጉላት ዘይቤ",
