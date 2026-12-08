@@ -1017,7 +1017,7 @@
   "Proxy username": "Прокси потребителско име",
   "Proxy password": "Парола за прокси",
   "Test connection": "Тестова връзка",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "SOCKS5 удостоверяването не се поддържа за заявки в приложението; вместо това използвайте прокси HTTP",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "SOCKS5 удостоверяването не се поддържа за заявки в приложението; вместо това използвайте прокси HTTP",
   "Save failed": "Запазването не бе успешно",
   "Please enter host and port": "Моля, въведете хост и порт",
   "TTS highlight style": "TTS подчертаващ стил",

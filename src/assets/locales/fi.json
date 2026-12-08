@@ -1017,7 +1017,7 @@
   "Proxy username": "Välityspalvelimen käyttäjätunnus",
   "Proxy password": "Välityspalvelimen salasana",
   "Test connection": "Testaa yhteys",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "SOCKS5-todennusta ei tueta sovelluksen sisäisissä pyynnöissä; käytä sen sijaan HTTP-välityspalvelinta",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "SOCKS5-todennusta ei tueta sovelluksen sisäisissä pyynnöissä; käytä sen sijaan HTTP-välityspalvelinta",
   "Save failed": "Tallennus epäonnistui",
   "Please enter host and port": "Anna isäntä ja portti",
   "TTS highlight style": "TTS korostustyyli",

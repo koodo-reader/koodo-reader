@@ -1017,7 +1017,7 @@
   "Proxy username": "Uporabniško ime posrednika",
   "Proxy password": "Geslo posrednika",
   "Test connection": "Testna povezava",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "Preverjanje pristnosti SOCKS5 ni podprto za zahteve v aplikaciji; namesto tega uporabite proxy HTTP",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "Preverjanje pristnosti SOCKS5 ni podprto za zahteve v aplikaciji; namesto tega uporabite proxy HTTP",
   "Save failed": "Shranjevanje ni uspelo",
   "Please enter host and port": "Vnesite gostitelja in vrata",
   "TTS highlight style": "Slog poudarjanja TTS",

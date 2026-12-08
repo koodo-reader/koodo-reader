@@ -1037,7 +1037,7 @@
   "Proxy username": "代理用戶名",
   "Proxy password": "代理密碼",
   "Test connection": "測試連接",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "應用內請求不支持 SOCKS5 認證，請改用 HTTP 代理",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "部分應用內請求不支持 SOCKS5 認證，請改用 HTTP 代理",
   "Save failed": "保存失敗",
   "Please enter host and port": "請輸入主機和端口",
   "TTS highlight style": "聽書高亮樣式",

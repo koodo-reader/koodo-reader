@@ -1017,7 +1017,7 @@
   "Proxy username": "प्रॉक्सी उपयोगकर्ता नाम",
   "Proxy password": "प्रॉक्सी पासवर्ड",
   "Test connection": "कनेक्शन का परीक्षण करें",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "इन-ऐप अनुरोधों के लिए SOCKS5 प्रमाणीकरण समर्थित नहीं है; इसके बजाय HTTP प्रॉक्सी का उपयोग करें",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "इन-ऐप अनुरोधों के लिए SOCKS5 प्रमाणीकरण समर्थित नहीं है; इसके बजाय HTTP प्रॉक्सी का उपयोग करें",
   "Save failed": "सहेजना विफल रहा",
   "Please enter host and port": "कृपया होस्ट और पोर्ट दर्ज करें",
   "TTS highlight style": "TTS हाइलाइट शैली",

@@ -1017,7 +1017,7 @@
   "Proxy username": "Nume de utilizator proxy",
   "Proxy password": "Parola proxy",
   "Test connection": "Testați conexiunea",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "Autentificarea SOCKS5 nu este acceptată pentru solicitările în aplicație; utilizați în schimb proxy HTTP",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "Autentificarea SOCKS5 nu este acceptată pentru solicitările în aplicație; utilizați în schimb proxy HTTP",
   "Save failed": "Salvarea nu a reușit",
   "Please enter host and port": "Vă rugăm să introduceți gazdă și portul",
   "TTS highlight style": "TTS stil de evidențiere",

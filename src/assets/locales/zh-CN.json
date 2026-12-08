@@ -1176,7 +1176,7 @@
   "Proxy username": "代理用户名",
   "Proxy password": "代理密码",
   "Test connection": "测试连接",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "应用内请求不支持 SOCKS5 认证，请改用 HTTP 代理",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "部分应用内请求不支持 SOCKS5 认证，请改用 HTTP 代理",
   "Save failed": "保存失败",
   "Please enter host and port": "请输入主机和端口",
   "No local dictionaries imported yet": "未导入任何本地词典",

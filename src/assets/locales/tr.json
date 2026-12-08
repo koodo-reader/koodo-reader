@@ -1017,7 +1017,7 @@
   "Proxy username": "Proxy kullanıcı adı",
   "Proxy password": "Proxy şifresi",
   "Test connection": "Bağlantıyı test et",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "Uygulama içi isteklerde SOCKS5 kimlik doğrulaması desteklenmez; bunun yerine HTTP proxy kullanın",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "Uygulama içi isteklerde SOCKS5 kimlik doğrulaması desteklenmez; bunun yerine HTTP proxy kullanın",
   "Save failed": "Kaydetme başarısız",
   "Please enter host and port": "Lütfen sunucu ve bağlantı noktası girin",
   "TTS highlight style": "TTS vurgu stili",

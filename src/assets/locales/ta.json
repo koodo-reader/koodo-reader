@@ -1017,7 +1017,7 @@
   "Proxy username": "பிராக்ஸி பயனர்பெயர்",
   "Proxy password": "பிராக்ஸி கடவுச்சொல்",
   "Test connection": "இணைப்பைச் சோதிக்கவும்",
-  "SOCKS5 authentication is not supported for in-app requests; use HTTP proxy instead": "ஆப்-இன் கோரிக்கைகளுக்கு SOCKS5 அங்கீகாரம் ஆதரிக்கப்படவில்லை; அதற்கு பதிலாக HTTP பிராக்ஸியைப் பயன்படுத்தவும்",
+  "SOCKS5 authentication is not supported for some in-app requests; use HTTP proxy instead": "ஆப்-இன் கோரிக்கைகளுக்கு SOCKS5 அங்கீகாரம் ஆதரிக்கப்படவில்லை; அதற்கு பதிலாக HTTP பிராக்ஸியைப் பயன்படுத்தவும்",
   "Save failed": "சேமிப்பு தோல்வியடைந்தது",
   "Please enter host and port": "ஹோஸ்ட் மற்றும் போர்ட்டை உள்ளிடவும்",
   "TTS highlight style": "TTS உயர்த்திகாட்டும் பாணி",
