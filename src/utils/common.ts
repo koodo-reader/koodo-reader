@@ -1123,19 +1123,26 @@ export const WEBSITE_LANGS = [
   "ru",
 ];
 export const getServerRegion = () => {
-  let isUseCN = false;
-  if (ConfigService.getItem("serverRegion")) {
-    isUseCN = ConfigService.getItem("serverRegion") === "china";
-  } else {
-    if (navigator.language && navigator.language === "zh-CN") {
-      isUseCN = true;
-    }
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (timeZone && ["Asia/Shanghai", "Asia/Urumqi"].includes(timeZone)) {
-      isUseCN = true;
-    }
+  const savedRegion = ConfigService.getItem("serverRegion");
+  if (savedRegion) {
+    return savedRegion === "china" ? "china" : "global";
   }
-  return isUseCN ? "china" : "global";
+  // 本地推断是同步的，一旦推断出来就立刻落盘，让首次调用成为唯一的决策点。
+  // 之前这里只推断不落盘，落盘发生在 handleFetchAuthed / handleFetchPlugins
+  // 的 await 之后、且硬编码为 "global"：token 还在但 ConfigService 被清空时，
+  // 按 locale 推断成 china 之后又被改写成 global，拿中国区签发的 refresh_token
+  // 去请求全球区接口，直接 401 invalid refresh token。
+  let isUseCN = false;
+  if (navigator.language && navigator.language === "zh-CN") {
+    isUseCN = true;
+  }
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (timeZone && ["Asia/Shanghai", "Asia/Urumqi"].includes(timeZone)) {
+    isUseCN = true;
+  }
+  const region = isUseCN ? "china" : "global";
+  ConfigService.setItem("serverRegion", region);
+  return region;
 };
 export const getWebsiteUrl = () => {
   return getServerRegion() === "china" ? CN_WEBSITE_URL : WEBSITE_URL;
