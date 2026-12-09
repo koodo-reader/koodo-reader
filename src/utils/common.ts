@@ -1110,7 +1110,7 @@ export const getDefaultTransTarget = (langList) => {
 export const WEBSITE_URL = "https://koodoreader.com/";
 export const CN_WEBSITE_URL = "https://koodoreader.cn/";
 export const WEB_APP_URL = "https://web.koodoreader.com/";
-export const CN_WEB_APP_URL = "https://web.koodoreader.cn/";
+export const CN_WEB_APP_URL = "https://web.koodoreader.com/";
 export const WEBSITE_LANGS = [
   "zh",
   "en",
