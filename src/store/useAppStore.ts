@@ -794,9 +794,6 @@ export const useAppStore = create<AppState>()((set, get) => {
             pluginList.push(sumPlugin);
           }
           const isAuthed = (await TokenService.getToken("is_authed")) === "yes";
-          if (isAuthed && !ConfigService.getItem("serverRegion")) {
-            ConfigService.setItem("serverRegion", "global");
-          }
           if (ConfigService.getReaderConfig("isDisableAI") !== "yes") {
             let sortedVoiceList = [
               ...KookitConfig.OfficialVoiceList.map((item) => {
@@ -876,9 +873,6 @@ export const useAppStore = create<AppState>()((set, get) => {
       try {
         TokenService.getToken("is_authed").then((value) => {
           let isAuthed = value === "yes";
-          if (isAuthed && !ConfigService.getItem("serverRegion")) {
-            ConfigService.setItem("serverRegion", "global");
-          }
           get().handleAuthed(isAuthed);
         });
       } catch (error) {
