@@ -458,7 +458,10 @@ const Login = () => {
                   }}
                   onClick={() => {
                     openInBrowser(
-                      getWebsiteUrl() + getWebsiteLang() + "/pricing"
+                      getWebsiteUrl() +
+                        getWebsiteLang() +
+                        "/pricing?region=" +
+                        getServerRegion()
                     );
                   }}
                 >
