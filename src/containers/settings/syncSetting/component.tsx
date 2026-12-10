@@ -69,9 +69,7 @@ const SyncSetting = () => {
   const isAuthed = useAppStore((s) => s.manager.isAuthed);
   const settingDrive = useAppStore((s) => s.manager.settingDrive);
   const dataSourceList = useAppStore((s) => s.backupPage.dataSourceList);
-  const defaultSyncOption = useAppStore(
-    (s) => s.backupPage.defaultSyncOption
-  );
+  const defaultSyncOption = useAppStore((s) => s.backupPage.defaultSyncOption);
   const cloudSyncFunc = useAppStore((s) => s.book.cloudSyncFunc);
   const handleSetting = useAppStore((s) => s.handleSetting);
   const handleFetchBooks = useAppStore((s) => s.handleFetchBooks);
@@ -501,7 +499,7 @@ const SyncSetting = () => {
           "Docker does not support cross-origin access by default. Please refer to the help document and modify the deployment command.",
           "Confirm",
           "Cancel",
-          getWebsiteUrl() + getWebsiteLang() + "/document/deploy-docker"
+          getWebsiteUrl() + getWebsiteLang() + "/deploy-docker"
         );
       } else {
         const extensionInfo = await detectKoodoExtension();
@@ -798,9 +796,7 @@ const SyncSetting = () => {
                           fontWeight: "bold",
                         }}
                       >
-                        {t(
-                          "This endpoint usually don't contain bucket name"
-                        )}
+                        {t("This endpoint usually don't contain bucket name")}
                       </div>
                     ) : (
                       ""
@@ -1124,8 +1120,7 @@ const SyncSetting = () => {
         >
           {[{ label: "Please select", value: "", isPro: false }, ...driveList]
             .filter(
-              (item) =>
-                dataSourceList.includes(item.value) || item.value === ""
+              (item) => dataSourceList.includes(item.value) || item.value === ""
             )
             .map((item) => (
               <option
