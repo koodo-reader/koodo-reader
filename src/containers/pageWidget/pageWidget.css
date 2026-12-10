@@ -71,6 +71,18 @@
   height: 10px;
   flex: none;
 }
+.footer-page-count {
+  letter-spacing: 0.5px;
+  position: absolute;
+  bottom: 0;
+  right: 20px;
+  height: 25px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  opacity: 0.5;
+  white-space: nowrap;
+}
 @media screen and (max-width: 600px) {
   .footer-chapter-words {
     display: none;
