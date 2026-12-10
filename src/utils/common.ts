@@ -1108,7 +1108,7 @@ export const getDefaultTransTarget = (langList) => {
   return langMap[langTarget || "English"];
 };
 export const WEBSITE_URL = "https://koodoreader.com/";
-export const CN_WEBSITE_URL = "https://koodoreader.cn/";
+export const CN_WEBSITE_URL = "https://koodoreader.com/";
 export const WEB_APP_URL = "https://web.koodoreader.com/";
 export const CN_WEB_APP_URL = "https://web.koodoreader.com/";
 export const WEBSITE_LANGS = [
@@ -2351,10 +2351,12 @@ export function getSubmenuPosition(
   menuHeight: number,
   viewport?: Viewport
 ): { left: number; top: number } {
-  const vh = (viewport || {
-    width: window.innerWidth,
-    height: window.innerHeight,
-  }).height;
+  const vh = (
+    viewport || {
+      width: window.innerWidth,
+      height: window.innerHeight,
+    }
+  ).height;
   const top =
     triggerTop + menuHeight + CONTEXT_MENU_MARGIN > vh
       ? triggerTop + triggerHeight - menuHeight
