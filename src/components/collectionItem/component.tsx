@@ -19,7 +19,7 @@ export interface CollectionItemProps {
   viewMode: string;
   cardScale?: number;
   isSelected: boolean;
-  allBooks?: { key: string }[];
+  allBooksRef?: { current: { key: string }[] };
   bookIndex?: number;
 }
 
@@ -412,4 +412,4 @@ const CollectionItem: React.FC<CollectionItemProps> = (props) => {
   );
 };
 
-export default CollectionItem;
+export default React.memo(CollectionItem);
