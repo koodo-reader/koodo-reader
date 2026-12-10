@@ -15,6 +15,10 @@ import {
   CONTEXT_MENU_WIDTH,
   shouldSubmenuOpenLeft,
 } from "../../../utils/common";
+import {
+  isCollectionFavorite,
+  isFavoriteKey,
+} from "../../../utils/reader/bookConfigCache";
 
 import BookModel from "../../../models/Book";
 
@@ -205,9 +209,8 @@ const ActionDialog = (props: Pick<ActionDialogProps, "left" | "top">) => {
     ? collectionUtil.getCollection(currentBook.key)
     : null;
   const isFavorite = collection
-    ? collectionUtil.isCollectionFavorite(collection)
-    : ConfigService.getAllListConfig("favoriteBooks").indexOf(currentBook.key) >
-      -1;
+    ? isCollectionFavorite(collection)
+    : isFavoriteKey(currentBook.key);
   const moreActionProps = {
     left: props.left,
     top: props.top,
