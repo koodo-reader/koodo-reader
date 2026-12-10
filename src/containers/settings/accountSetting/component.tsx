@@ -853,7 +853,12 @@ const AccountSetting = () => {
           <div
             className="account-login-tips"
             onClick={() => {
-              openInBrowser(getWebsiteUrl() + getWebsiteLang() + "/pricing");
+              openInBrowser(
+                getWebsiteUrl() +
+                  getWebsiteLang() +
+                  "/pricing?region=" +
+                  getServerRegion()
+              );
             }}
             style={{
               marginTop: "10px",
@@ -1086,7 +1091,12 @@ const AccountSetting = () => {
         <div
           onClick={async () => {
             if (!isAuthed) {
-              openInBrowser(getWebsiteUrl() + getWebsiteLang() + "/pricing");
+              openInBrowser(
+                getWebsiteUrl() +
+                  getWebsiteLang() +
+                  "/pricing?region=" +
+                  getServerRegion()
+              );
               return;
             }
             let response = await getTempToken();
@@ -1099,7 +1109,9 @@ const AccountSetting = () => {
                   "/pricing?temp_token=" +
                   tempToken +
                   "&device_uuid=" +
-                  deviceUuid
+                  deviceUuid +
+                  "&region=" +
+                  getServerRegion()
               );
             } else if (response.code === 401) {
               handleFetchAuthed();
