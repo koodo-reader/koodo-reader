@@ -56,6 +56,10 @@ const spacerStyle: React.CSSProperties = {
   clear: "both",
   pointerEvents: "none",
 };
+// 列表项的根元素。右键菜单（.action-dialog-parent）会作为额外子节点插进来，
+// 它不是一行，量行高时必须跳过
+const ITEM_SELECTOR =
+  ".book-list-item, .book-list-item-container, .book-list-cover-item";
 function getBookCountPerPage() {
   const container = document.querySelector(
     ".book-list-container"
@@ -595,8 +599,10 @@ const BookList = () => {
       setViewportHeight(box.clientHeight);
     }
     const rows: { top: number; count: number }[] = [];
+    let firstItem: HTMLElement | null = null;
     for (const el of Array.from(box.children) as HTMLElement[]) {
-      if (el.dataset.spacer) continue;
+      if (!el.matches(ITEM_SELECTOR)) continue;
+      firstItem = firstItem || el;
       const last = rows[rows.length - 1];
       if (last && last.top === el.offsetTop) {
         last.count += 1;
@@ -604,11 +610,16 @@ const BookList = () => {
         rows.push({ top: el.offsetTop, count: 1 });
       }
     }
-    if (rows.length === 0) return;
+    if (!firstItem) return;
 
     const startRow = windowStartRef.current;
-    // 窗口从整行开始，所以首行就是列数；只有“数据末尾的半行”不能拿来推
-    const nextColumns = rows.length > 1 ? rows[0].count : columns;
+    // 窗口从整行开始，所以首行就是列数。只有一行时推不出来（数据末尾的半行，
+    // 或刚切换视图模式），改用“容器宽度 / 卡片宽度”估算，下一帧会按真实换行校正
+    const itemWidth = firstItem.offsetWidth || box.clientWidth;
+    const nextColumns =
+      rows.length > 1
+        ? rows[0].count
+        : Math.max(1, Math.floor(box.clientWidth / itemWidth));
     // 列数变了（窗口宽度变化）行号对应关系全变，已测行高作废
     const reset = nextColumns !== columns;
     const nextPitches = reset ? [] : rowPitches.slice();
@@ -799,7 +810,6 @@ const BookList = () => {
             style={{ "--card-scale": state.cardScale } as React.CSSProperties}
           >
             <div
-              data-spacer="1"
               style={{ ...spacerStyle, height: topSpacerHeight }}
             />
             {renderBookList(
@@ -808,7 +818,6 @@ const BookList = () => {
               startIndex
             )}
             <div
-              data-spacer="1"
               style={{ ...spacerStyle, height: bottomSpacerHeight }}
             />
           </ul>
