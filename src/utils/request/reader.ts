@@ -222,7 +222,10 @@ export const getTTSAudio = async (
           isShowingQuotaAlert = false;
           quotaAlertDismissTime = Date.now();
           openExternalUrl(
-            getWebsiteUrl() + getWebsiteLang() + "/tts-quota"
+            getWebsiteUrl() +
+              getWebsiteLang() +
+              "/tts-quota?region=" +
+              getServerRegion()
           );
         } else {
           isShowingQuotaAlert = false;
@@ -252,7 +255,9 @@ export const getTTSAudio = async (
               getWebsiteUrl() + getWebsiteLang() + "/pricing?temp_token=" +
                 tempToken +
                 "&device_uuid=" +
-                deviceUuid
+                deviceUuid +
+                "&region=" +
+                getServerRegion()
             );
           }
         } else {

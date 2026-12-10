@@ -32,6 +32,7 @@ import {
   confirmBrowserStorageWarningAsync,
   generateSyncRecord,
   getBookPartialMd5,
+  getServerRegion,
   getTaskStats,
   getWebsiteLang,
   getWebsiteUrl,
@@ -998,7 +999,9 @@ const Header = (props: HeaderProps) => {
                       "/pricing?temp_token=" +
                       tempToken +
                       "&device_uuid=" +
-                      deviceUuid
+                      deviceUuid +
+                      "&region=" +
+                      getServerRegion()
                   );
                 } else if (response.code === 401) {
                   handleFetchAuthed();
@@ -1037,7 +1040,9 @@ const Header = (props: HeaderProps) => {
                       "/pricing?temp_token=" +
                       tempToken +
                       "&device_uuid=" +
-                      deviceUuid
+                      deviceUuid +
+                      "&region=" +
+                      getServerRegion()
                   );
                 } else if (response.code === 401) {
                   handleFetchAuthed();
