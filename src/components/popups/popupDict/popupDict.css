@@ -81,6 +81,11 @@
   height: auto;
 }
 
+/* 本地词典的发音图标：main 进程改写成 data-dict-sound，点击播放 */
+.dict-text-box [data-dict-sound] {
+  cursor: pointer;
+}
+
 /* 只约束本地词典的无 class audio（默认 300px，防止撑破布局）；
    官方词典的 .audio-player 是 100px，被压到容器 50px 后 Chromium 会隐藏
    播放按钮、只显示"⋮"溢出菜单 */

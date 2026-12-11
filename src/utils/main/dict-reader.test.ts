@@ -287,6 +287,39 @@ describe("dictionary helper functions", () => {
     expect(bundles[0].idx.name).toBe("demo.idx.gz");
     expect(bundles[0].dict.isDictZip).toBe(true);
   });
+
+  it("pairs an mdd whose name only differs by spaces and punctuation", () => {
+    const { bundles, orphans } = _internal.groupBundlesByStem([
+      "C:\\dicts\\牛津高阶英汉双解 第7版.mdx",
+      "C:\\dicts\\牛津高阶英汉双解+第7版.mdd",
+    ]);
+    expect(orphans).toHaveLength(0);
+    expect(bundles).toHaveLength(1);
+    expect(bundles[0].kind).toBe("mdict");
+    expect(bundles[0].mdd).toHaveLength(1);
+    expect(bundles[0].mdd[0].name).toBe("牛津高阶英汉双解+第7版.mdd");
+  });
+
+  it("keeps an mdd that matches no mdx as an orphan", () => {
+    const { bundles, orphans } = _internal.groupBundlesByStem([
+      "C:\\dicts\\牛津高阶英汉双解.mdx",
+      "C:\\dicts\\柯林斯高阶.mdd",
+    ]);
+    expect(bundles).toHaveLength(1);
+    expect(bundles[0].mdd).toHaveLength(0);
+    expect(orphans.map((file: any) => file.name)).toEqual([
+      "柯林斯高阶.mdd",
+    ]);
+  });
+
+  it("does not pair an mdd that only extends the stem with alphanumerics", () => {
+    const { bundles, orphans } = _internal.groupBundlesByStem([
+      "C:\\dicts\\demo.mdx",
+      "C:\\dicts\\demo2.mdd",
+    ]);
+    expect(bundles[0].mdd).toHaveLength(0);
+    expect(orphans.map((file: any) => file.name)).toEqual(["demo2.mdd"]);
+  });
 });
 
 describe("MDict encryption handling", () => {

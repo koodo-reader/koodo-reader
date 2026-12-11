@@ -1128,6 +1128,7 @@
   "Unsupported": "Unsupported",
   "This dictionary format is not supported": "This dictionary format is not supported",
   "Dictionary lookup failed": "Dictionary lookup failed",
+  "Failed to play the audio": "Failed to play the audio",
   "Failed to fetch metadata": "Failed to fetch metadata",
   "Please fill in all fields": "Please fill in all fields",
   "Validating server info...": "Validating server info...",

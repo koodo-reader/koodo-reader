@@ -756,11 +756,18 @@ export const initExternalLinkGuard = () => {
  * Do not use this for HTML written into an isolated book file or iframe,
  * where book styles must be preserved.
  */
-export const sanitizeUnsafeHtml = (html: string, config?: Config): string =>
+export const sanitizeUnsafeHtml = (
+  html: string,
+  config?: Config,
+  options?: { allowInlineStyle?: boolean }
+): string =>
   DOMPurify.sanitize(html, {
     ...config,
     FORBID_TAGS: ["style", ...(config?.FORBID_TAGS ?? [])],
-    FORBID_ATTR: ["style", ...(config?.FORBID_ATTR ?? [])],
+    FORBID_ATTR: [
+      ...(options?.allowInlineStyle ? [] : ["style"]),
+      ...(config?.FORBID_ATTR ?? []),
+    ],
   });
 
 export const getPageWidth = (

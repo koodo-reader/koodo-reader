@@ -20,6 +20,7 @@ const fsp = require("fs/promises");
 const path = require("path");
 const { Inflate, gunzipSync, inflateSync, unzlibSync } = require("fflate");
 const { MDX, MDD } = require("js-mdict");
+const { decodeOggSpeexToWav } = require("./speex");
 
 const DICT_FOLDER = "dict";
 const MAX_WORD_LENGTH = 256;
@@ -1177,9 +1178,14 @@ async function lookupMddResource(mddPaths, rawPath) {
       let mime = mimeFromResourcePath((result && result.keyText) || key);
       let output = base64;
       if (mime === "audio/speex") {
-        // Browsers cannot play Speex. Keep the original bytes; the popup will
-        // simply fail to play this clip instead of crashing lookup.
-        mime = "audio/ogg";
+        // Chromium cannot decode Speex, so turn the clip into PCM WAV here.
+        const wav = await decodeOggSpeexToWav(Buffer.from(base64, "base64"));
+        if (wav) {
+          mime = "audio/wav";
+          output = wav.toString("base64");
+        } else {
+          mime = "audio/ogg";
+        }
       }
       const dataUrl = `data:${mime};base64,${output}`;
       setMddResource(cacheKey, dataUrl);
@@ -1219,7 +1225,13 @@ async function replaceAttrUrls(html, attrName, mddPaths, options = {}) {
       if (!options.onlySound || isSound) {
         const dataUrl = await lookupMddResource(mddPaths, trimmed);
         if (dataUrl) {
-          replacement = `${prefix}${quote}${dataUrl}${quote}`;
+          // An <a> pointing at a data: URL never plays: browsers block
+          // navigation to data: and the sanitizer drops such hrefs. Hand the
+          // clip to the popup through a data attribute it can play instead.
+          replacement =
+            options.asSoundAttribute && isSound
+              ? `data-dict-sound=${quote}${dataUrl}${quote}`
+              : `${prefix}${quote}${dataUrl}${quote}`;
         } else if (isSound) {
           replacement = `${prefix}${quote}#${quote}`;
         }
@@ -1242,6 +1254,7 @@ async function resolveMdictResources(html, options = {}) {
     // sound:// / res:// links.
     value = await replaceAttrUrls(value, "href", mddPaths, {
       onlySound: true,
+      asSoundAttribute: true,
     });
   }
 
@@ -2023,11 +2036,22 @@ function classifyFile(filePath) {
   return { absPath: filePath, name, stem, extension, isDictZip, isIdxGzip };
 }
 
+// MDict 的 mdd 并不总是与 mdx 同名：中文词典常见的 `牛津高阶英汉双解 第7版.mdx`
+// 搭配 `牛津高阶英汉双解+第7版.mdd`。比较前先去掉空格与标点，再用前缀匹配
+// 兜住这类命名差异。
+const normalizeStemForMatch = (stem) =>
+  String(stem || "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "");
+
 function isCompanionMddStem(bundleStem, mddStem) {
   if (mddStem === bundleStem) return false;
-  if (!mddStem.startsWith(bundleStem)) return false;
-  const boundary = mddStem.charAt(bundleStem.length);
-  return boundary !== "" && !/[a-z0-9]/i.test(boundary);
+  const bundleKey = normalizeStemForMatch(bundleStem);
+  const mddKey = normalizeStemForMatch(mddStem);
+  if (!bundleKey || !mddKey) return false;
+  if (!mddKey.startsWith(bundleKey)) return false;
+  const boundary = mddKey.charAt(bundleKey.length);
+  return boundary === "" || !/[a-z0-9]/i.test(boundary);
 }
 
 function groupBundlesByStem(filePaths) {
