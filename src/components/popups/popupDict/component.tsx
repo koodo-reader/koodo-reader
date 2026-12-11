@@ -105,6 +105,7 @@ const PopupDict = (props: PopupDictProps) => {
   const aiTextAccumulator = useRef<string>("");
   const updateInterval = useRef<ReturnType<typeof setInterval> | null>(null);
   const dictTextBoxRef = useRef<HTMLDivElement>(null);
+  const dictAudioRef = useRef<HTMLAudioElement | null>(null);
 
   const startUpdateInterval = () => {
     if (updateInterval.current) {
@@ -407,6 +408,22 @@ const PopupDict = (props: PopupDictProps) => {
 
   const handleLookUpRef = useLatest(handleLookUp);
 
+  // 本地词典的发音图标由 main 进程改写为 data-dict-sound 属性，点击时在这里播放
+  const handleDictTextClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    const soundLink = (event.target as HTMLElement).closest(
+      "[data-dict-sound]"
+    ) as HTMLElement | null;
+    const src = soundLink?.getAttribute("data-dict-sound");
+    if (!src) return;
+    event.preventDefault();
+    dictAudioRef.current?.pause();
+    const audio = new Audio(src);
+    dictAudioRef.current = audio;
+    audio.play().catch(() => {
+      toast.error(t("Failed to play the audio"));
+    });
+  };
+
   const handleCopyDict = () => {
     const word = stateRef.current.word.trim();
     const dictText = dictTextBoxRef.current?.innerText.trim() || "";
@@ -484,6 +501,10 @@ const PopupDict = (props: PopupDictProps) => {
   const renderDictBox = () => {
     const localDictPlugins = plugins.filter(isLocalDict);
     const lastLocalDictKey = localDictPlugins[localDictPlugins.length - 1]?.key;
+    // 本地词典条目靠 style 内联属性排版（如牛津高阶），需要在弹窗里保留
+    const isLocalDictText =
+      state.dictService === LOCAL_DICT_AGGREGATE ||
+      state.dictService.startsWith("dict-");
     const langList =
       (plugins.find((item) => item.key === state.dictService)
         ?.langList as any[]) || [];
@@ -645,10 +666,21 @@ const PopupDict = (props: PopupDictProps) => {
           </div>
         )}
         {!state.isAddNew && (
-          <div className="dict-text-box" ref={dictTextBoxRef}>
+          <div
+            className="dict-text-box"
+            ref={dictTextBoxRef}
+            onClick={handleDictTextClick}
+          >
             {Parser(
-              sanitizeUnsafeHtml(state.dictText + "<address></address>") ||
-                " ",
+              sanitizeUnsafeHtml(
+                state.dictText + "<address></address>",
+                undefined,
+                {
+                  allowInlineStyle: isLocalDictText,
+                  allowStyleTag: isLocalDictText,
+                  allowUnknownTags: isLocalDictText,
+                }
+              ) || " ",
               {
                 replace: (_domNode) => {},
               }

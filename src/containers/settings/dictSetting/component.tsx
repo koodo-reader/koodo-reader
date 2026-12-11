@@ -59,8 +59,14 @@ const DictSetting = () => {
   const handleImportClick = async () => {
     if (isElectron) {
       const confirmed = await vexComfirmAsync(
-        t(
-          "Different dictionary formats need different files, please select the files that match your format:\nMDict: select the .mdx file, optionally together with its .mdd and .css files\nStarDict: select the .ifo, .idx and .dict files (compressed .dict.dz or .idx.gz variants also work), optionally with .syn\nDICT: select the .index and .dict files (or .dict.dz)\nSlob: select the single .slob file\nBGL: select the single .bgl file"
+        (
+          t(
+            "Different dictionary formats need different files, please select the files that match your format:\nMDict: select the .mdx file, optionally together with its .mdd and .css files\nStarDict: select the .ifo, .idx and .dict files (compressed .dict.dz or .idx.gz variants also work), optionally with .syn\nDICT: select the .index and .dict files (or .dict.dz)\nSlob: select the single .slob file\nBGL: select the single .bgl file"
+          ) +
+          "\n" +
+          t(
+            "For MDict, the images (png, jpg, gif, svg, webp) stored next to the .mdx can be selected as well, they are used for the entry icons"
+          )
         ).replace(/\n/g, "<br>"),
         "Continue",
         "Cancel"

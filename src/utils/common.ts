@@ -747,6 +747,104 @@ export const initExternalLinkGuard = () => {
 };
 
 /**
+ * Element names a dictionary is allowed to invent. MDict entries are full of
+ * custom tags (<dp>, <ranks>, <ri>, <t>, <itb>, ...) that carry the layout via
+ * the dictionary's own stylesheet. They are inert, but DOMPurify's allowlist
+ * drops them - and with the wrappers gone the stylesheet selectors no longer
+ * match, so entries render as one plain run of text.
+ *
+ * Anything that can execute, load, submit or restyle the document is excluded.
+ */
+const DICT_EXTRA_TAG_DENYLIST = new Set([
+  "script",
+  "style",
+  "link",
+  "meta",
+  "base",
+  "title",
+  "head",
+  "html",
+  "body",
+  "iframe",
+  "frame",
+  "frameset",
+  "object",
+  "embed",
+  "applet",
+  "param",
+  "form",
+  "input",
+  "button",
+  "select",
+  "option",
+  "optgroup",
+  "textarea",
+  "keygen",
+  "isindex",
+  "template",
+  "noscript",
+  "slot",
+  "svg",
+  "math",
+]);
+
+const DICT_TAG_NAME = /^[a-z][a-z0-9-]*$/;
+const DICT_ATTR_NAME = /^[a-z][a-z0-9-]*$/;
+
+/**
+ * Attributes a dictionary may add to its markup. DOMPurify already keeps the
+ * presentational ones (align, width, bgcolor, nowrap, ...), but it drops
+ * anything it does not recognise - and dictionaries use their own hooks such as
+ * `sid`, `mid`, `addr` or `para`, which their stylesheets and scripts target.
+ *
+ * Navigation, submission and code attributes stay out of the allow list.
+ */
+const DICT_EXTRA_ATTR_DENYLIST = new Set([
+  "style",
+  "href",
+  "src",
+  "srcset",
+  "target",
+  "srcdoc",
+  "action",
+  "formaction",
+  "method",
+  "enctype",
+  "http-equiv",
+  "is",
+  "xmlns",
+]);
+
+type DictMarkup = { tags: string[]; attrs: string[] };
+
+/**
+ * Tags and attributes used by a dictionary entry. Parsing goes through an inert
+ * <template>, so nothing in the markup is executed, loaded or applied.
+ */
+const collectDictionaryMarkup = (html: string): DictMarkup => {
+  const tags = new Set<string>();
+  const attrs = new Set<string>();
+  if (typeof document === "undefined") return { tags: [], attrs: [] };
+
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  for (const element of template.content.querySelectorAll("*")) {
+    const tag = element.localName;
+    if (DICT_TAG_NAME.test(tag) && !DICT_EXTRA_TAG_DENYLIST.has(tag)) {
+      tags.add(tag);
+    }
+    for (const attribute of element.attributes) {
+      const name = attribute.name.toLowerCase();
+      if (!DICT_ATTR_NAME.test(name)) continue;
+      if (name.startsWith("on")) continue;
+      if (DICT_EXTRA_ATTR_DENYLIST.has(name)) continue;
+      attrs.add(name);
+    }
+  }
+  return { tags: [...tags], attrs: [...attrs] };
+};
+
+/**
  * Sanitize untrusted rich text that is rendered inside the application document.
  *
  * DOMPurify does not sanitize CSS: <style> elements and style attributes
@@ -756,12 +854,40 @@ export const initExternalLinkGuard = () => {
  * Do not use this for HTML written into an isolated book file or iframe,
  * where book styles must be preserved.
  */
-export const sanitizeUnsafeHtml = (html: string, config?: Config): string =>
-  DOMPurify.sanitize(html, {
+export const sanitizeUnsafeHtml = (
+  html: string,
+  config?: Config,
+  options?: {
+    allowInlineStyle?: boolean;
+    allowStyleTag?: boolean;
+    allowUnknownTags?: boolean;
+  }
+): string => {
+  const dictionaryMarkup = options?.allowUnknownTags
+    ? collectDictionaryMarkup(html)
+    : { tags: [], attrs: [] };
+  const configuredTags = config?.ADD_TAGS;
+  const configuredAttrs = config?.ADD_ATTR;
+  return DOMPurify.sanitize(html, {
     ...config,
-    FORBID_TAGS: ["style", ...(config?.FORBID_TAGS ?? [])],
-    FORBID_ATTR: ["style", ...(config?.FORBID_ATTR ?? [])],
+    ADD_TAGS: Array.isArray(configuredTags)
+      ? [...configuredTags, ...dictionaryMarkup.tags]
+      : configuredTags ?? dictionaryMarkup.tags,
+    ADD_ATTR: Array.isArray(configuredAttrs)
+      ? [...configuredAttrs, ...dictionaryMarkup.attrs]
+      : configuredAttrs ?? dictionaryMarkup.attrs,
+    // `allowStyleTag` is only for dictionary HTML: its stylesheet is scoped to
+    // the entry container, so the rules cannot reach the rest of the app.
+    FORBID_TAGS: [
+      ...(options?.allowStyleTag ? [] : ["style"]),
+      ...(config?.FORBID_TAGS ?? []),
+    ],
+    FORBID_ATTR: [
+      ...(options?.allowInlineStyle ? [] : ["style"]),
+      ...(config?.FORBID_ATTR ?? []),
+    ],
   });
+};
 
 export const getPageWidth = (
   readerMode: string,
