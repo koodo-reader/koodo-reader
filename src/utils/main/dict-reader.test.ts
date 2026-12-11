@@ -111,8 +111,19 @@ const u64 = (value: number) => {
   return buffer;
 };
 
-/** Builds a minimal MDict 2.0 file (UTF-8, stored) with one key block per group. */
-const buildMdx = (groups: { key: string; definition: string }[][]) => {
+/** Builds a minimal MDict 2.0 file (stored) with one key block per group. */
+const buildMdict = (
+  groups: { key: string; definition: string }[][],
+  encoding: "UTF-8" | "UTF-16" = "UTF-8"
+) => {
+  const wide = encoding === "UTF-16";
+  const encodeKey = (key: string) =>
+    Buffer.from(key, wide ? "utf16le" : "utf8");
+  // UTF-16 keys are NUL-terminated with two bytes, UTF-8 with one.
+  const terminator = wide ? Buffer.from([0, 0]) : Buffer.from([0]);
+  // Key info stores the key length; for UTF-16 that is a character count.
+  const keyLength = (key: string) => (wide ? key.length : encodeKey(key).length);
+
   const blocks: { key: string; start: number }[][] = [];
   const recordParts: Buffer[] = [];
   let recordOffset = 0;
@@ -133,7 +144,7 @@ const buildMdx = (groups: { key: string; definition: string }[][]) => {
   const keyBlockBuffers = blocks.map((keys) => {
     const parts: Buffer[] = [];
     for (const item of keys) {
-      parts.push(u64(item.start), Buffer.from(item.key, "utf8"), Buffer.from([0]));
+      parts.push(u64(item.start), encodeKey(item.key), terminator);
     }
     return Buffer.concat([u32(0), u32(0), Buffer.concat(parts)]);
   });
@@ -141,14 +152,14 @@ const buildMdx = (groups: { key: string; definition: string }[][]) => {
 
   const infoParts: Buffer[] = [];
   blocks.forEach((keys, index) => {
-    const first = Buffer.from(keys[0].key, "utf8");
-    const last = Buffer.from(keys[keys.length - 1].key, "utf8");
+    const first = keys[0].key;
+    const last = keys[keys.length - 1].key;
     infoParts.push(
       u64(keys.length),
-      u16(first.length),
-      Buffer.concat([first, Buffer.from([0])]),
-      u16(last.length),
-      Buffer.concat([last, Buffer.from([0])]),
+      u16(keyLength(first)),
+      Buffer.concat([encodeKey(first), terminator]),
+      u16(keyLength(last)),
+      Buffer.concat([encodeKey(last), terminator]),
       u64(keyBlockBuffers[index].length),
       u64(keyBlockBuffers[index].length - 8)
     );
@@ -156,7 +167,7 @@ const buildMdx = (groups: { key: string; definition: string }[][]) => {
   const keyInfo = Buffer.concat(infoParts);
 
   const xml = Buffer.from(
-    '<Dictionary Title="Test MDX" GeneratedByEngineVersion="2.0" RequiredEngineVersion="2.0" Encrypted="No" Encoding="UTF-8" Format="Html"/>',
+    `<Dictionary Title="Test MDX" GeneratedByEngineVersion="2.0" RequiredEngineVersion="2.0" Encrypted="No" Encoding="${encoding}" Format="Html"/>`,
     "utf16le"
   );
   const header = Buffer.concat([u32(xml.length), xml, u32(0)]);
@@ -193,6 +204,13 @@ const buildMdx = (groups: { key: string; definition: string }[][]) => {
     recordBlock,
   ]);
 };
+
+const buildMdx = (groups: { key: string; definition: string }[][]) =>
+  buildMdict(groups, "UTF-8");
+
+/** Builds a minimal MDD resource bundle (UTF-16 keys, stored). */
+const buildMdd = (groups: { key: string; definition: string }[][]) =>
+  buildMdict(groups, "UTF-16");
 
 afterAll(async () => {
   clearDictCache();
@@ -728,6 +746,80 @@ describe("MDict lookup", () => {
     // The block index cannot find Z in this file order, so keys are parsed eagerly.
     expect(mdx.keywordList.length).toBeGreaterThan(0);
     expect(mdx.lookup("Z").definition).toBe("Z definition");
+  });
+});
+
+describe("MDD resource bundles", () => {
+  const decode = (definition: string) =>
+    Buffer.from(definition, "base64").toString("utf8");
+
+  it("locates resources without parsing every key block", async () => {
+    const source = await makeTempDir();
+    const file = path.join(source, "demo.mdd");
+    await writeFile(
+      file,
+      buildMdd([
+        [
+          { key: "\\a.gif", definition: "AAA" },
+          { key: "\\b.gif", definition: "BBB" },
+        ],
+        [{ key: "\\c.gif", definition: "CCC" }],
+      ])
+    );
+
+    const mdd = new _internal.LazyMdd(file);
+    // The whole key list is what the eager parse costs; it must stay empty.
+    expect(mdd.keywordList).toHaveLength(0);
+    expect(decode(mdd.locate("\\b.gif").definition)).toBe("BBB");
+    expect(decode(mdd.locate("\\c.gif").definition)).toBe("CCC");
+    expect(mdd.locate("\\missing.gif").definition).toBeNull();
+  });
+
+  it("falls back to eager parsing when block last keys are out of order", async () => {
+    const source = await makeTempDir();
+    const file = path.join(source, "unordered.mdd");
+    await writeFile(
+      file,
+      buildMdd([
+        [{ key: "\\z.gif", definition: "ZZZ" }],
+        [{ key: "\\a.gif", definition: "AAA" }],
+      ])
+    );
+
+    const mdd = new _internal.LazyMdd(file);
+    expect(mdd.keywordList.length).toBeGreaterThan(0);
+    expect(decode(mdd.locate("\\a.gif").definition)).toBe("AAA");
+  });
+
+  it("inlines mdd resources through an imported bundle", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    await writeFile(
+      path.join(source, "pic.mdx"),
+      buildMdx([[{ key: "alpha", definition: '<img src="pic/a.png">' }]])
+    );
+    await writeFile(
+      path.join(source, "pic.mdd"),
+      buildMdd([[{ key: "\\pic\\a.png", definition: "PNGDATA" }]])
+    );
+
+    const imported = await importDictionaryBundles(storage, [
+      path.join(source, "pic.mdx"),
+      path.join(source, "pic.mdd"),
+    ]);
+    expect(imported.ok).toBe(true);
+    const dict = imported.imported[0];
+    expect(dict.files.mdd).toHaveLength(1);
+
+    const result = await lookupDictionary({
+      storagePath: storage,
+      dictId: dict.id,
+      word: "alpha",
+    });
+    expect(result.ok).toBe(true);
+    // The exact payload of `\pic\a.png`, so a missing resource cannot pass.
+    expect(result.content).toContain("data:image/png;base64,UE5HREFUQQ==");
+    expect(result.content).not.toContain("pic/a.png");
   });
 });
 

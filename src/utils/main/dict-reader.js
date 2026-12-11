@@ -905,106 +905,121 @@ const setMddResource = (key, value) => {
   }
 };
 
-const MAX_MDX_BLOCK_CACHE = 8;
+const MAX_LAZY_BLOCK_CACHE = 8;
 
 const compareCodeUnits = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
+ * Lazy key-block access shared by `LazyMdx` and `LazyMdd`.
+ *
  * js-mdict parses every key block eagerly when it loads a file, which for a
  * large dictionary (ECDICT: 3.4M entries) blocks the main process for ~15s and
- * keeps ~900MB of keys in memory. The key block index already stores the first
- * and last key of every block, and the file orders keys by `strip()`-normalized
- * text, so we skip that eager parse and decode only the block we look up in.
+ * keeps ~900MB of keys in memory; the same parse for an `.mdd` resource bundle
+ * costs ~180ms and 25MB for the Oxford bundle and ~400ms / 50MB for TLD. The
+ * key block index already stores the first and last key of every block, and the
+ * file orders keys by `strip()`-normalized text, so we skip that eager parse
+ * and decode only the block a lookup lands in.
  */
-class LazyMdx extends MDX {
-  _readKeyBlocks() {
-    if (typeof this._keyBlockInfoEndOffset !== "number") {
-      // js-mdict internals changed: fall back to the eager parse.
-      return super._readKeyBlocks();
+const withLazyKeyBlocks = (Base) =>
+  class extends Base {
+    _readKeyBlocks() {
+      if (typeof this._keyBlockInfoEndOffset !== "number") {
+        // js-mdict internals changed: fall back to the eager parse.
+        return super._readKeyBlocks();
+      }
+      if (!this.hasMonotonicBlockLastKeys()) {
+        // The block index assumes normalized last keys are sorted; some files
+        // store blocks in a different order, so parse eagerly for correctness.
+        return super._readKeyBlocks();
+      }
+      // Skipped on purpose; see the comment above.
+      this._keyBlockStartOffset = this._keyBlockInfoEndOffset;
     }
-    if (!this.hasMonotonicBlockLastKeys()) {
-      // The block index assumes normalized last keys are sorted; some files
-      // store blocks in a different order, so parse eagerly for correctness.
-      return super._readKeyBlocks();
+
+    normalizeKey(key) {
+      return this.strip(String(key || "").replace(/\u0000+$/, ""));
     }
-    // Skipped on purpose; see the class comment above.
-    this._keyBlockStartOffset = this._keyBlockInfoEndOffset;
-  }
 
-  normalizeKey(key) {
-    return this.strip(String(key || "").replace(/\u0000+$/, ""));
-  }
+    getBlockLastKeys() {
+      if (!this._blockLastKeys) {
+        this._blockLastKeys = this.keyInfoList.map((info) =>
+          this.normalizeKey(info.lastKey)
+        );
+      }
+      return this._blockLastKeys;
+    }
 
-  getBlockLastKeys() {
-    if (!this._blockLastKeys) {
-      this._blockLastKeys = this.keyInfoList.map((info) =>
-        this.normalizeKey(info.lastKey)
+    hasMonotonicBlockLastKeys() {
+      const lastKeys = this.getBlockLastKeys();
+      for (let i = 1; i < lastKeys.length; i++) {
+        if (compareCodeUnits(lastKeys[i - 1], lastKeys[i]) > 0) return false;
+      }
+      return true;
+    }
+
+    getBlockEntries(index) {
+      if (index < 0 || index >= this.keyInfoList.length) return null;
+      this._blockCache = this._blockCache || new Map();
+      const cached = this._blockCache.get(index);
+      if (cached) return cached;
+      const entries = this.lookupPartialKeyBlockListByKeyInfoId(index);
+      this._blockCache.set(index, entries);
+      if (this._blockCache.size > MAX_LAZY_BLOCK_CACHE) {
+        const oldest = this._blockCache.keys().next().value;
+        if (oldest !== undefined) this._blockCache.delete(oldest);
+      }
+      return entries;
+    }
+
+    findBlockIndex(target) {
+      const lastKeys = this.getBlockLastKeys();
+      // Smallest block whose last key is not before the target.
+      let left = 0;
+      let right = lastKeys.length;
+      while (left < right) {
+        const mid = (left + right) >> 1;
+        if (compareCodeUnits(lastKeys[mid], target) < 0) {
+          left = mid + 1;
+        } else {
+          right = mid;
+        }
+      }
+      return left;
+    }
+
+    findKeyEntry(index, word) {
+      const entries = this.getBlockEntries(index);
+      if (!entries) return null;
+      // A block is ~1500 keys, so a scan is faster than trusting the sort order.
+      for (let i = 0; i < entries.length; i++) {
+        if (entries[i].keyText === word) return entries[i];
+      }
+      return null;
+    }
+
+    /**
+     * Find the entry for `word`: the block the index points at, plus its
+     * neighbours (block envelopes can be off by one for stripped keys).
+     */
+    findEntry(word) {
+      const target = this.normalizeKey(word);
+      if (!target) return null;
+      const index = this.findBlockIndex(target);
+      return (
+        this.findKeyEntry(index, word) ||
+        this.findKeyEntry(index - 1, word) ||
+        this.findKeyEntry(index + 1, word)
       );
     }
-    return this._blockLastKeys;
-  }
 
-  hasMonotonicBlockLastKeys() {
-    const lastKeys = this.getBlockLastKeys();
-    for (let i = 1; i < lastKeys.length; i++) {
-      if (compareCodeUnits(lastKeys[i - 1], lastKeys[i]) > 0) return false;
-    }
-    return true;
-  }
-
-  getBlockEntries(index) {
-    if (index < 0 || index >= this.keyInfoList.length) return null;
-    this._blockCache = this._blockCache || new Map();
-    const cached = this._blockCache.get(index);
-    if (cached) return cached;
-    const entries = this.lookupPartialKeyBlockListByKeyInfoId(index);
-    this._blockCache.set(index, entries);
-    if (this._blockCache.size > MAX_MDX_BLOCK_CACHE) {
-      const oldest = this._blockCache.keys().next().value;
-      if (oldest !== undefined) this._blockCache.delete(oldest);
-    }
-    return entries;
-  }
-
-  findBlockIndex(target) {
-    const lastKeys = this.getBlockLastKeys();
-    // Smallest block whose last key is not before the target.
-    let left = 0;
-    let right = lastKeys.length;
-    while (left < right) {
-      const mid = (left + right) >> 1;
-      if (compareCodeUnits(lastKeys[mid], target) < 0) {
-        left = mid + 1;
-      } else {
-        right = mid;
+    /**
+     * The last key of a block has no successor inside it, so `splitKeyBlock`
+     * leaves `recordEndOffset` unset and the record slice would be empty.
+     */
+    resolveRecordEnd(entry) {
+      if (entry.recordEndOffset !== -1 && entry.recordEndOffset != null) {
+        return entry;
       }
-    }
-    return left;
-  }
-
-  findKeyEntry(index, word) {
-    const entries = this.getBlockEntries(index);
-    if (!entries) return null;
-    // A block is ~1500 keys, so a scan is faster than trusting the sort order.
-    for (let i = 0; i < entries.length; i++) {
-      if (entries[i].keyText === word) return entries[i];
-    }
-    return null;
-  }
-
-  lookup(word) {
-    if (this.keywordList.length) return super.lookup(word);
-    const target = this.normalizeKey(word);
-    if (!target) return { keyText: word, definition: null };
-
-    const index = this.findBlockIndex(target);
-    let entry =
-      this.findKeyEntry(index, word) ||
-      this.findKeyEntry(index - 1, word) ||
-      this.findKeyEntry(index + 1, word);
-    if (!entry) return { keyText: word, definition: null };
-
-    if (entry.recordEndOffset === -1 || entry.recordEndOffset == null) {
       const nextEntries = this.getBlockEntries(entry.keyBlockIdx + 1);
       if (nextEntries && nextEntries.length) {
         entry.recordEndOffset = nextEntries[0].recordStartOffset;
@@ -1013,11 +1028,33 @@ class LazyMdx extends MDX {
         entry.recordEndOffset =
           lastRecord.unpackAccumulatorOffset + lastRecord.unpackSize;
       }
+      return entry;
     }
-    const buffer = this.lookupRecordByKeyBlock(entry);
+  };
+
+class LazyMdx extends withLazyKeyBlocks(MDX) {
+  lookup(word) {
+    if (this.keywordList.length) return super.lookup(word);
+    const entry = this.findEntry(word);
+    if (!entry) return { keyText: word, definition: null };
+    const buffer = this.lookupRecordByKeyBlock(this.resolveRecordEnd(entry));
     return {
       keyText: entry.keyText,
       definition: buffer ? this.meta.decoder.decode(buffer) : null,
+    };
+  }
+}
+
+/** Resource bundle (images, audio, stylesheets) with the same lazy key index. */
+class LazyMdd extends withLazyKeyBlocks(MDD) {
+  locate(resourceKey) {
+    if (this.keywordList.length) return super.locate(resourceKey);
+    const entry = this.findEntry(resourceKey);
+    if (!entry) return { keyText: resourceKey, definition: null };
+    const buffer = this.lookupRecordByKeyBlock(this.resolveRecordEnd(entry));
+    return {
+      keyText: resourceKey,
+      definition: buffer ? Buffer.from(buffer).toString("base64") : null,
     };
   }
 }
@@ -1034,7 +1071,7 @@ function getMdx(filePath) {
 function getMdd(filePath) {
   let instance = mddCache.get(filePath);
   if (!instance) {
-    instance = new MDD(filePath);
+    instance = new LazyMdd(filePath);
     mddCache.set(filePath, instance);
   }
   return instance;
@@ -3046,6 +3083,7 @@ module.exports = {
     normalizeResourcePath,
     unlzma2,
     LazyMdx,
+    LazyMdd,
     stardictCompare,
     stardictFoldEqual,
     slobCompare,
