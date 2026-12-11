@@ -1338,6 +1338,18 @@ function collectStylesheetHrefs(html) {
   return hrefs;
 }
 
+/** Inline `<style>` blocks shipped inside the entry itself. */
+function collectInlineStyles(html) {
+  const styles = [];
+  for (const match of String(html || "").matchAll(
+    /<style\b[^>]*>([\s\S]*?)<\/style>/gi
+  )) {
+    const text = match[1].trim();
+    if (text) styles.push(text);
+  }
+  return styles;
+}
+
 /** Read one stylesheet from the dictionary folder, falling back to its mdd. */
 async function readStylesheet(href, options) {
   const normalized = normalizeResourcePath(href);
@@ -1552,10 +1564,18 @@ async function resolveMdictResources(html, options = {}) {
 
   value = stripUnsafeHtml(value);
 
-  // Dictionaries style their entries through external stylesheets. They are
-  // inlined here and scoped to the entry container, because a dictionary CSS
-  // file targets `body`/global class names and would otherwise restyle the app.
-  const css = await loadDictionaryStylesheets(stylesheets, resourceOptions);
+  // Dictionaries style their entries through external stylesheets and/or
+  // <style> blocks they embed. Both are inlined here and scoped to the entry
+  // container, because dictionary CSS targets `body`/global class names and
+  // would otherwise restyle the app. Inline blocks come last so they win ties.
+  const external = await loadDictionaryStylesheets(stylesheets, resourceOptions);
+  const inline = (options.inlineStyles || [])
+    .map((text) => scopeCss(text, ".dict-entry"))
+    .join("\n");
+  const css = [external, inline]
+    .filter(Boolean)
+    .join("\n")
+    .replace(/<\/style/gi, "<\\/style");
   if (!css) return value;
   // The <style> element has to sit inside the wrapper: a leading style node is
   // hoisted out of the fragment by the HTML parser and then lost by DOMPurify.
@@ -1584,14 +1604,16 @@ async function lookupMdict(mdxPath, word, options = {}) {
         continue;
       }
 
-      // `simplifyMdictHtml` drops the <link> tags, so remember the stylesheet
-      // targets from the raw entry first.
+      // `simplifyMdictHtml` drops the <link> and <style> tags, so remember the
+      // stylesheet targets and inline styles from the raw entry first.
       const stylesheets = collectStylesheetHrefs(result.definition);
+      const inlineStyles = collectInlineStyles(result.definition);
       let definition = simplifyMdictHtml(result.definition);
       if (mddPaths.length || options.resourceDir) {
         definition = await resolveMdictResources(definition, {
           ...options,
           stylesheets,
+          inlineStyles,
         });
       }
       return { keyText: result.keyText || current, definition };

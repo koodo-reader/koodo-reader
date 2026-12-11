@@ -895,3 +895,61 @@ describe("MDict sidecar assets", () => {
     expect(lookup.content).toBe("<b>apple</b>");
   });
 });
+
+describe("Inline dictionary styles", () => {
+  it("keeps <style> blocks from the entry instead of dropping them", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    await writeFile(
+      path.join(source, "demo.mdx"),
+      buildMdx([
+        [
+          {
+            key: "apple",
+            definition:
+              '<style>body{margin:0}.hw{font-weight:bold}</style><div class="hw">apple</div>',
+          },
+        ],
+      ])
+    );
+    const imported = await importDictionaryBundles(storage, [
+      path.join(source, "demo.mdx"),
+    ]);
+    const lookup = await lookupDictionary({
+      storagePath: storage,
+      dictId: imported.imported[0].id,
+      word: "apple",
+    });
+    expect(lookup.ok).toBe(true);
+    expect(lookup.content).toContain(
+      '<div class="dict-entry"><style>.dict-entry{margin:0}.dict-entry .hw{font-weight:bold}</style>'
+    );
+    expect(lookup.content).not.toContain("<style>body");
+  });
+
+  it("drops script and keeps the entry content", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    await writeFile(
+      path.join(source, "demo.mdx"),
+      buildMdx([
+        [
+          {
+            key: "apple",
+            definition:
+              '<div onclick="alert(1)">apple</div><script>alert(2)</script>',
+          },
+        ],
+      ])
+    );
+    const imported = await importDictionaryBundles(storage, [
+      path.join(source, "demo.mdx"),
+    ]);
+    const lookup = await lookupDictionary({
+      storagePath: storage,
+      dictId: imported.imported[0].id,
+      word: "apple",
+    });
+    expect(lookup.content).toBe('<div onclick="alert(1)">apple</div>');
+  });
+});

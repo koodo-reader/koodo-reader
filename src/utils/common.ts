@@ -789,15 +789,59 @@ const DICT_EXTRA_TAG_DENYLIST = new Set([
 ]);
 
 const DICT_TAG_NAME = /^[a-z][a-z0-9-]*$/;
+const DICT_ATTR_NAME = /^[a-z][a-z0-9-]*$/;
 
-const collectDictionaryTags = (html: string): string[] => {
+/**
+ * Attributes a dictionary may add to its markup. DOMPurify already keeps the
+ * presentational ones (align, width, bgcolor, nowrap, ...), but it drops
+ * anything it does not recognise - and dictionaries use their own hooks such as
+ * `sid`, `mid`, `addr` or `para`, which their stylesheets and scripts target.
+ *
+ * Navigation, submission and code attributes stay out of the allow list.
+ */
+const DICT_EXTRA_ATTR_DENYLIST = new Set([
+  "style",
+  "href",
+  "src",
+  "srcset",
+  "target",
+  "srcdoc",
+  "action",
+  "formaction",
+  "method",
+  "enctype",
+  "http-equiv",
+  "is",
+  "xmlns",
+]);
+
+type DictMarkup = { tags: string[]; attrs: string[] };
+
+/**
+ * Tags and attributes used by a dictionary entry. Parsing goes through an inert
+ * <template>, so nothing in the markup is executed, loaded or applied.
+ */
+const collectDictionaryMarkup = (html: string): DictMarkup => {
   const tags = new Set<string>();
-  for (const match of html.matchAll(/<\s*\/?\s*([a-zA-Z][\w-]*)/g)) {
-    const tag = match[1].toLowerCase();
-    if (!DICT_TAG_NAME.test(tag) || DICT_EXTRA_TAG_DENYLIST.has(tag)) continue;
-    tags.add(tag);
+  const attrs = new Set<string>();
+  if (typeof document === "undefined") return { tags: [], attrs: [] };
+
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  for (const element of template.content.querySelectorAll("*")) {
+    const tag = element.localName;
+    if (DICT_TAG_NAME.test(tag) && !DICT_EXTRA_TAG_DENYLIST.has(tag)) {
+      tags.add(tag);
+    }
+    for (const attribute of element.attributes) {
+      const name = attribute.name.toLowerCase();
+      if (!DICT_ATTR_NAME.test(name)) continue;
+      if (name.startsWith("on")) continue;
+      if (DICT_EXTRA_ATTR_DENYLIST.has(name)) continue;
+      attrs.add(name);
+    }
   }
-  return [...tags];
+  return { tags: [...tags], attrs: [...attrs] };
 };
 
 /**
@@ -819,15 +863,19 @@ export const sanitizeUnsafeHtml = (
     allowUnknownTags?: boolean;
   }
 ): string => {
+  const dictionaryMarkup = options?.allowUnknownTags
+    ? collectDictionaryMarkup(html)
+    : { tags: [], attrs: [] };
   const configuredTags = config?.ADD_TAGS;
-  const dictionaryTags = options?.allowUnknownTags
-    ? collectDictionaryTags(html)
-    : [];
+  const configuredAttrs = config?.ADD_ATTR;
   return DOMPurify.sanitize(html, {
     ...config,
     ADD_TAGS: Array.isArray(configuredTags)
-      ? [...configuredTags, ...dictionaryTags]
-      : configuredTags ?? dictionaryTags,
+      ? [...configuredTags, ...dictionaryMarkup.tags]
+      : configuredTags ?? dictionaryMarkup.tags,
+    ADD_ATTR: Array.isArray(configuredAttrs)
+      ? [...configuredAttrs, ...dictionaryMarkup.attrs]
+      : configuredAttrs ?? dictionaryMarkup.attrs,
     // `allowStyleTag` is only for dictionary HTML: its stylesheet is scoped to
     // the entry container, so the rules cannot reach the rest of the app.
     FORBID_TAGS: [
