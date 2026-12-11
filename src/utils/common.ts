@@ -759,11 +759,16 @@ export const initExternalLinkGuard = () => {
 export const sanitizeUnsafeHtml = (
   html: string,
   config?: Config,
-  options?: { allowInlineStyle?: boolean }
+  options?: { allowInlineStyle?: boolean; allowStyleTag?: boolean }
 ): string =>
   DOMPurify.sanitize(html, {
     ...config,
-    FORBID_TAGS: ["style", ...(config?.FORBID_TAGS ?? [])],
+    // `allowStyleTag` is only for dictionary HTML: its stylesheet is scoped to
+    // the entry container, so the rules cannot reach the rest of the app.
+    FORBID_TAGS: [
+      ...(options?.allowStyleTag ? [] : ["style"]),
+      ...(config?.FORBID_TAGS ?? []),
+    ],
     FORBID_ATTR: [
       ...(options?.allowInlineStyle ? [] : ["style"]),
       ...(config?.FORBID_ATTR ?? []),

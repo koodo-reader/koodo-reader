@@ -675,7 +675,10 @@ const PopupDict = (props: PopupDictProps) => {
               sanitizeUnsafeHtml(
                 state.dictText + "<address></address>",
                 undefined,
-                { allowInlineStyle: isLocalDictText }
+                {
+                  allowInlineStyle: isLocalDictText,
+                  allowStyleTag: isLocalDictText,
+                }
               ) || " ",
               {
                 replace: (_domNode) => {},

@@ -772,3 +772,126 @@ describe("legacy dictionary migration", () => {
     expect(result.removedIds).toEqual(["999"]);
   });
 });
+
+describe("Dictionary stylesheets", () => {
+  const { scopeCss, collectStylesheetHrefs } = _internal;
+
+  it("collects stylesheet links from an entry", () => {
+    const hrefs = collectStylesheetHrefs(
+      '<link rel="stylesheet" href="p.css"/><link rel="icon" href="favicon.ico"><link type="text/css" rel="Stylesheet" href="v.css">'
+    );
+    expect(hrefs).toEqual(["p.css", "v.css"]);
+  });
+
+  it("scopes every selector to the entry container", () => {
+    const css = scopeCss(
+      'body{margin:0}.x,.y{color:red}@media screen{.z{top:0}}@font-face{font-family:F}@import url(1.css);',
+      ".dict-entry"
+    );
+    expect(css).toContain(".dict-entry{margin:0}");
+    expect(css).toContain(".dict-entry .x,.dict-entry .y{color:red}");
+    expect(css).toContain("@media screen{.dict-entry .z{top:0}}");
+    expect(css).toContain("@font-face{font-family:F}");
+    expect(css).not.toContain("@import");
+  });
+
+  it("drops leading comments before scoping", () => {
+    const css = scopeCss("/* header */ body{margin:0}.x{color:red}", ".dict-entry");
+    expect(css).toBe(".dict-entry{margin:0}.dict-entry .x{color:red}");
+  });
+
+  it("keeps braces inside strings intact", () => {
+    const css = scopeCss('.x:after{content:"}"}.y{color:blue}', ".dict-entry");
+    expect(css).toBe(
+      '.dict-entry .x:after{content:"}"}.dict-entry .y{color:blue}'
+    );
+  });
+
+  it("does not double-scope selectors that already start with the scope", () => {
+    const css = scopeCss(".dict-entry .x{color:red}", ".dict-entry");
+    expect(css).toBe(".dict-entry .x{color:red}");
+  });
+});
+
+describe("MDict sidecar assets", () => {
+  const PNG = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64"
+  );
+
+  it("pairs css and image files with the dictionary", () => {
+    const { bundles, orphans } = _internal.groupBundlesByStem([
+      "C:/dicts/demo.mdx",
+      "C:/dicts/p.css",
+      "C:/dicts/v.png",
+      "C:/dicts/cover.jpg",
+    ]);
+    expect(orphans).toHaveLength(0);
+    expect(bundles).toHaveLength(1);
+    expect(bundles[0].css.map((file: any) => file.name)).toEqual(["p.css"]);
+    expect(bundles[0].images.map((file: any) => file.name)).toEqual([
+      "v.png",
+      "cover.jpg",
+    ]);
+  });
+
+  it("inlines stylesheets and folder images into the entry", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    await writeFile(
+      path.join(source, "demo.mdx"),
+      buildMdx([
+        [
+          {
+            key: "apple",
+            definition:
+              '<link rel="stylesheet" href="p.css"/><div class="hw">apple</div><img src="v.png">',
+          },
+        ],
+      ])
+    );
+    await writeFile(path.join(source, "p.css"), ".hw{font-weight:bold}");
+    await writeFile(path.join(source, "v.png"), PNG);
+
+    const result = await importDictionaryBundles(storage, [
+      path.join(source, "demo.mdx"),
+      path.join(source, "p.css"),
+      path.join(source, "v.png"),
+    ]);
+    expect(result.ok).toBe(true);
+    const dict = result.imported[0];
+    expect(dict.files.css).toEqual(["p.css"]);
+    expect(dict.files.images).toEqual(["v.png"]);
+
+    const lookup = await lookupDictionary({
+      storagePath: storage,
+      dictId: dict.id,
+      word: "apple",
+    });
+    expect(lookup.ok).toBe(true);
+    expect(lookup.content).toContain(
+      '<div class="dict-entry"><style>.dict-entry .hw{font-weight:bold}</style>'
+    );
+    expect(lookup.content).toContain(
+      `data:image/png;base64,${PNG.toString("base64")}`
+    );
+  });
+
+  it("leaves entries untouched when the dictionary ships no assets", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    await writeFile(
+      path.join(source, "demo.mdx"),
+      buildMdx([[{ key: "apple", definition: "<b>apple</b>" }]])
+    );
+    const result = await importDictionaryBundles(storage, [
+      path.join(source, "demo.mdx"),
+    ]);
+    const lookup = await lookupDictionary({
+      storagePath: storage,
+      dictId: result.imported[0].id,
+      word: "apple",
+    });
+    expect(lookup.content).toBe("<b>apple</b>");
+  });
+});
