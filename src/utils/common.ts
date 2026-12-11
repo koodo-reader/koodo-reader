@@ -747,6 +747,60 @@ export const initExternalLinkGuard = () => {
 };
 
 /**
+ * Element names a dictionary is allowed to invent. MDict entries are full of
+ * custom tags (<dp>, <ranks>, <ri>, <t>, <itb>, ...) that carry the layout via
+ * the dictionary's own stylesheet. They are inert, but DOMPurify's allowlist
+ * drops them - and with the wrappers gone the stylesheet selectors no longer
+ * match, so entries render as one plain run of text.
+ *
+ * Anything that can execute, load, submit or restyle the document is excluded.
+ */
+const DICT_EXTRA_TAG_DENYLIST = new Set([
+  "script",
+  "style",
+  "link",
+  "meta",
+  "base",
+  "title",
+  "head",
+  "html",
+  "body",
+  "iframe",
+  "frame",
+  "frameset",
+  "object",
+  "embed",
+  "applet",
+  "param",
+  "form",
+  "input",
+  "button",
+  "select",
+  "option",
+  "optgroup",
+  "textarea",
+  "keygen",
+  "isindex",
+  "template",
+  "noscript",
+  "slot",
+  "svg",
+  "math",
+]);
+
+const DICT_TAG_NAME = /^[a-z][a-z0-9-]*$/;
+
+const collectDictionaryTags = (html: string): string[] => {
+  const tags = new Set<string>();
+  for (const match of html.matchAll(/<\s*\/?\s*([a-zA-Z][\w-]*)/g)) {
+    const tag = match[1].toLowerCase();
+    if (!DICT_TAG_NAME.test(tag) || DICT_EXTRA_TAG_DENYLIST.has(tag)) continue;
+    tags.add(tag);
+  }
+  return [...tags];
+};
+
+/**
  * Sanitize untrusted rich text that is rendered inside the application document.
  *
  * DOMPurify does not sanitize CSS: <style> elements and style attributes
@@ -759,10 +813,21 @@ export const initExternalLinkGuard = () => {
 export const sanitizeUnsafeHtml = (
   html: string,
   config?: Config,
-  options?: { allowInlineStyle?: boolean; allowStyleTag?: boolean }
-): string =>
-  DOMPurify.sanitize(html, {
+  options?: {
+    allowInlineStyle?: boolean;
+    allowStyleTag?: boolean;
+    allowUnknownTags?: boolean;
+  }
+): string => {
+  const configuredTags = config?.ADD_TAGS;
+  const dictionaryTags = options?.allowUnknownTags
+    ? collectDictionaryTags(html)
+    : [];
+  return DOMPurify.sanitize(html, {
     ...config,
+    ADD_TAGS: Array.isArray(configuredTags)
+      ? [...configuredTags, ...dictionaryTags]
+      : configuredTags ?? dictionaryTags,
     // `allowStyleTag` is only for dictionary HTML: its stylesheet is scoped to
     // the entry container, so the rules cannot reach the rest of the app.
     FORBID_TAGS: [
@@ -774,6 +839,7 @@ export const sanitizeUnsafeHtml = (
       ...(config?.FORBID_ATTR ?? []),
     ],
   });
+};
 
 export const getPageWidth = (
   readerMode: string,

@@ -678,6 +678,7 @@ const PopupDict = (props: PopupDictProps) => {
                 {
                   allowInlineStyle: isLocalDictText,
                   allowStyleTag: isLocalDictText,
+                  allowUnknownTags: isLocalDictText,
                 }
               ) || " ",
               {

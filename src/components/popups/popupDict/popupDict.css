@@ -73,6 +73,9 @@
   box-sizing: border-box;
   font-size: 15px;
   line-height: 20px;
+  /* Dictionary entries often contain long runs without spaces (rank/frequency
+     numbers, URLs); they must wrap instead of widening the popup. */
+  overflow-wrap: break-word;
 }
 
 .dict-text-box img,
