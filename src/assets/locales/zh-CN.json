@@ -1237,5 +1237,7 @@
   "Write your note here": "在此撰写笔记",
   "Write in Markdown": "以 Markdown 撰写",
   "Write in HTML": "以 HTML 撰写",
-  "Please use the Convert PDF to Text feature first, then start listening": "请先使用PDF转文本功能，再开启听书"
+  "Please use the Convert PDF to Text feature first, then start listening": "请先使用PDF转文本功能，再开启听书",
+  "Words": "词条",
+  "Already imported": "已导入"
 }

@@ -21,6 +21,12 @@ const DICT_KIND_LABEL: Record<string, string> = {
   unknown: "?",
 };
 
+const formatSize = (bytes: number): string => {
+  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${bytes} B`;
+};
+
 export interface SettingInfoState {
   dicts: DictMeta[];
   isLoading: boolean;
@@ -81,9 +87,13 @@ const DictSetting = () => {
       const result = await DictUtil.importDictionaries(filePaths);
       loadDicts();
       handleFetchPlugins();
+      const duplicates = result.duplicates || [];
+      if (duplicates.length) {
+        toast.success(`${t("Already imported")}: ${duplicates.join(", ")}`);
+      }
       if (result.ok) {
         toast.success(t("Import successful"));
-      } else {
+      } else if (!duplicates.length) {
         toast.error(t("Import failed"));
       }
     } catch (err) {
@@ -244,7 +254,15 @@ const DictSetting = () => {
                       fontSize: "12px",
                     }}
                   >
-                    {DICT_KIND_LABEL[dict.kind] || dict.kind}
+                    {[
+                      DICT_KIND_LABEL[dict.kind] || dict.kind,
+                      dict.wordCount
+                        ? `${dict.wordCount.toLocaleString()} ${t("Words")}`
+                        : "",
+                      dict.size ? formatSize(dict.size) : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
                   {dict.unsupported && (
                     <span

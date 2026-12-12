@@ -31,6 +31,13 @@ export interface DictMeta {
   addedAt: number;
   unsupported?: boolean;
   unsupportedReason?: string;
+  /** Headword count, when the dictionary format exposes one. */
+  wordCount?: number;
+  /** Size of the stored dictionary files in bytes. */
+  size?: number;
+  /** Hash of the imported files, used to refuse importing a dictionary twice.
+   *  Shared with the mobile app, which computes it the same way. */
+  contentId?: string;
 }
 
 export interface DictImportError {
@@ -41,6 +48,8 @@ export interface DictImportError {
 export interface DictImportResult {
   ok: boolean;
   imported: DictMeta[];
+  /** Names of the dictionaries that were already imported. */
+  duplicates: string[];
   orphans: string[];
   errors: DictImportError[];
   message?: string;
@@ -147,18 +156,26 @@ class DictUtil {
       return {
         ok: false,
         imported: [],
+        duplicates: [],
         orphans: [],
         errors: [],
         message: "not-supported",
       };
     }
+    // The main process needs the installed dictionaries to refuse re-imports.
+    const existing = this.getDictIds()
+      .map((id) => this.getDictMeta(id))
+      .filter((meta): meta is DictMeta => !!meta)
+      .map((meta) => ({ name: meta.name, contentId: meta.contentId || "" }));
     const result = await this.invoke<DictImportResult>("dict-import", {
       filePaths,
+      existing,
     });
     if (!result || !Array.isArray(result.imported)) {
       return {
         ok: false,
         imported: [],
+        duplicates: [],
         orphans: [],
         errors: [],
         message: "invalid-response",
