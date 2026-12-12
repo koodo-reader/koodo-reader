@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { gzipSync } from "fflate";
@@ -349,16 +349,13 @@ describe("MDict encryption handling", () => {
         `Title="Demo" Format="Html" Encrypted="${encrypted}"`
       )
     );
-    return _internal.describeBundle(
-      {
-        kind: "mdict",
-        stem: "demo",
-        mdx: { name: "demo.mdx" },
-        mdd: [],
-        css: [],
-      },
-      dir
-    );
+    return _internal.describeBundle({
+      kind: "mdict",
+      stem: "demo",
+      mdx: { name: "demo.mdx", absPath: path.join(dir, "demo.mdx") },
+      mdd: [],
+      css: [],
+    });
   };
 
   it("treats Encrypted=2 as supported", async () => {
@@ -521,6 +518,7 @@ describe("StarDict import and lookup", () => {
       idx: "demo.idx.gz",
       dict: "demo.dict",
     });
+    expect(dict.wordCount).toBe(1);
 
     const lookup = await lookupDictionary({
       storagePath: storage,
@@ -529,6 +527,132 @@ describe("StarDict import and lookup", () => {
     });
     expect(lookup.ok).toBe(true);
     expect(lookup.content).toBe("a greeting");
+  });
+});
+
+describe("dictionary metadata", () => {
+  const writeStarDict = async (source: string) => {
+    const files = buildStarDictBundle([
+      ["hello", "a greeting"],
+      ["world", "the earth"],
+    ]);
+    const paths = [
+      path.join(source, "demo.ifo"),
+      path.join(source, "demo.idx"),
+      path.join(source, "demo.dict"),
+    ];
+    await writeFile(paths[0], files.ifo);
+    await writeFile(paths[1], files.idx);
+    await writeFile(paths[2], files.dict);
+    return { files, paths };
+  };
+
+  it("stores the headword count, size and content id", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    const { files, paths } = await writeStarDict(source);
+
+    const result = await importDictionaryBundles(storage, paths);
+    const dict = result.imported[0];
+    expect(dict.wordCount).toBe(2);
+    expect(dict.size).toBe(
+      files.ifo.length + files.idx.length + files.dict.length
+    );
+    expect(dict.contentId).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("counts MDict headwords from the key header", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    await writeFile(
+      path.join(source, "demo.mdx"),
+      buildMdx([
+        [
+          { key: "run", definition: "run definition" },
+          { key: "walk", definition: "walk definition" },
+        ],
+        [{ key: "zebra", definition: "zebra definition" }],
+      ])
+    );
+
+    const result = await importDictionaryBundles(storage, [
+      path.join(source, "demo.mdx"),
+    ]);
+    expect(result.imported[0].wordCount).toBe(3);
+    expect(result.imported[0].size).toBeGreaterThan(0);
+  });
+
+  it("counts DICT headwords from the index", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    const index = "hello\tAA\tAK\n";
+    await writeFile(path.join(source, "demo.index"), index);
+    await writeFile(path.join(source, "demo.dict"), "0123456789");
+
+    const result = await importDictionaryBundles(storage, [
+      path.join(source, "demo.index"),
+      path.join(source, "demo.dict"),
+    ]);
+    expect(result.imported[0]).toMatchObject({
+      kind: "dict",
+      name: "demo",
+      wordCount: 1,
+      size: Buffer.byteLength(index) + 10,
+    });
+  });
+
+  it("stores the size and headword count of a downloaded dictionary", async () => {
+    const storage = await makeTempDir();
+    const result = await importDictionaryBuffer(storage, {
+      id: "cloud-1",
+      name: "Cloud MDX",
+      extension: "mdx",
+      buffer: buildMdx([[{ key: "apple", definition: "apple definition" }]]),
+    });
+    expect(result.dict).toMatchObject({ wordCount: 1 });
+    expect(result.dict.size).toBeGreaterThan(0);
+  });
+
+  it("refuses to import the same dictionary twice", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    const { paths } = await writeStarDict(source);
+
+    const first = await importDictionaryBundles(storage, paths);
+    const existing = [
+      { name: first.imported[0].name, contentId: first.imported[0].contentId },
+    ];
+    const second = await importDictionaryBundles(storage, paths, existing);
+
+    expect(second.ok).toBe(false);
+    expect(second.imported).toEqual([]);
+    expect(second.duplicates).toEqual([first.imported[0].name]);
+    // The refused bundle leaves no directory behind.
+    expect(await readdir(path.join(storage, "dict"))).toHaveLength(1);
+  });
+
+  it("refuses a dictionary imported before content ids existed", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    const { paths } = await writeStarDict(source);
+
+    const result = await importDictionaryBundles(storage, paths, [
+      { name: "test dictionary", contentId: "" },
+    ]);
+    expect(result.imported).toEqual([]);
+    expect(result.duplicates).toEqual(["Test Dictionary"]);
+  });
+
+  it("keeps a dictionary whose name repeats but content differs", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    const { paths } = await writeStarDict(source);
+
+    const result = await importDictionaryBundles(storage, paths, [
+      { name: "Test Dictionary", contentId: "0".repeat(64) },
+    ]);
+    expect(result.duplicates).toEqual([]);
+    expect(result.imported).toHaveLength(1);
   });
 });
 

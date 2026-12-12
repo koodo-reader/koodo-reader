@@ -900,7 +900,7 @@ const createMainWin = () => {
   ipcMain.handle("dict-import", async (event, args) => {
     const storagePath = args && args.storagePath;
     if (typeof storagePath !== "string" || !storagePath.trim()) {
-      return { ok: false, message: "Invalid storage path" };
+      return { ok: false, message: "Invalid storage path", duplicates: [] };
     }
     const filePaths = Array.isArray(args.filePaths)
       ? args.filePaths
@@ -908,11 +908,21 @@ const createMainWin = () => {
           .slice(0, 64)
       : [];
     if (!filePaths.length) {
-      return { ok: false, message: "No files selected" };
+      return { ok: false, message: "No files selected", duplicates: [] };
     }
+    const existing = Array.isArray(args.existing)
+      ? args.existing
+          .filter((item) => item && typeof item === "object")
+          .slice(0, 500)
+          .map((item) => ({
+            name: typeof item.name === "string" ? item.name : "",
+            contentId: typeof item.contentId === "string" ? item.contentId : "",
+          }))
+      : [];
     return await getDictReader().importDictionaryBundles(
       storagePath,
-      filePaths
+      filePaths,
+      existing
     );
   });
   ipcMain.handle("dict-import-buffer", async (event, args) => {
