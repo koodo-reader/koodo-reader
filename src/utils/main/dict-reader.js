@@ -15,6 +15,7 @@
 
 "use strict";
 
+const crypto = require("crypto");
 const fs = require("fs");
 const fsp = require("fs/promises");
 const path = require("path");
@@ -1115,6 +1116,36 @@ async function readMdxHeader(filePath) {
   }
 }
 
+/**
+ * Headword count from the MDX key header. Only the key *header* is read, so
+ * huge dictionaries are counted without decompressing any key block.
+ */
+async function readMdxKeyCount(filePath) {
+  const fh = await fsp.open(filePath, "r");
+  try {
+    const sizeBuffer = await readAt(fh, 0, 4);
+    if (sizeBuffer.length < 4) throw new Error("MDX header is truncated");
+    const headerSize = sizeBuffer.readUInt32BE(0);
+    if (!headerSize || headerSize > 1024 * 1024) {
+      throw new Error(`MDX header size out of range: ${headerSize}`);
+    }
+    const xml = (await readAt(fh, 4, headerSize)).toString("utf16le");
+    const version = /GeneratedByEngineVersion="([^"]*)"/.exec(xml);
+    // 2.0 and later store 64-bit numbers, 1.x stores 32-bit ones.
+    const numWidth = version && parseFloat(version[1]) >= 2 ? 8 : 4;
+    // The key header follows the XML header and its adler32 checksum.
+    const keyHeader = await readAt(fh, headerSize + 8, numWidth * 2);
+    if (keyHeader.length < numWidth * 2) {
+      throw new Error("MDX key header is truncated");
+    }
+    return numWidth === 8
+      ? Number(keyHeader.readBigUInt64BE(8))
+      : keyHeader.readUInt32BE(4);
+  } finally {
+    await fh.close();
+  }
+}
+
 function simplifyMdictHtml(html) {
   return stripUnsafeHtml(
     String(html || "")
@@ -1794,10 +1825,21 @@ async function probeSlob(filePath) {
     for (let i = 0; i < tagCount; i++) {
       tags[cursor.text(1)] = cursor.text(1);
     }
+    // Skip the content types, blob count and the store/file offsets; the
+    // reference count that follows them is the headword count.
+    const contentTypeCount = cursor.byte();
+    for (let i = 0; i < contentTypeCount; i++) {
+      cursor.text(2);
+    }
+    cursor.u32();
+    cursor.u64();
+    cursor.u64();
+    const wordCount = readU32BE(await readAt(fh, cursor.pos, 4), 0);
     return {
       encoding,
       compression,
       label: tags.label || tags.title,
+      wordCount,
     };
   } finally {
     await fh.close();
@@ -2485,7 +2527,7 @@ function groupBundlesByStem(filePaths) {
   return { bundles, orphans };
 }
 
-async function describeBundle(bundle, dir, nameOverride) {
+async function describeBundle(bundle, nameOverride) {
   const meta = {
     kind: bundle.kind,
     files: {},
@@ -2501,7 +2543,7 @@ async function describeBundle(bundle, dir, nameOverride) {
     if (bundle.syn) meta.files.syn = bundle.syn.name;
 
     const ifo = parseIfo(
-      await fsp.readFile(path.join(dir, bundle.ifo.name), "utf8")
+      await fsp.readFile(bundle.ifo.absPath, "utf8")
     );
     meta.name = nameOverride || ifo.bookname || bundle.stem;
     const offsetBits = ifo.idxoffsetbits
@@ -2529,7 +2571,7 @@ async function describeBundle(bundle, dir, nameOverride) {
     };
     meta.name = nameOverride || bundle.stem;
     try {
-      const header = await readMdxHeader(path.join(dir, bundle.mdx.name));
+      const header = await readMdxHeader(bundle.mdx.absPath);
       if (header.title) meta.name = nameOverride || header.title;
       // Encrypted="2" only encrypts the key info block, which js-mdict
       // handles transparently. Only bit 0 marks record encryption.
@@ -2548,7 +2590,7 @@ async function describeBundle(bundle, dir, nameOverride) {
     meta.files = { slob: bundle.slob.name };
     meta.name = nameOverride || bundle.stem;
     try {
-      const probe = await probeSlob(path.join(dir, bundle.slob.name));
+      const probe = await probeSlob(bundle.slob.absPath);
       if (probe.label) meta.name = nameOverride || probe.label;
       if (!SLOB_SUPPORTED_COMPRESSIONS.has(probe.compression)) {
         meta.unsupported = true;
@@ -2568,7 +2610,7 @@ async function describeBundle(bundle, dir, nameOverride) {
   meta.files = { bgl: bundle.bgl.name };
   meta.name = nameOverride || bundle.stem;
   try {
-    await probeBgl(path.join(dir, bundle.bgl.name));
+    await probeBgl(bundle.bgl.absPath);
   } catch {
     meta.unsupported = true;
     meta.unsupportedReason = "bgl-invalid";
@@ -2582,11 +2624,141 @@ async function copyFileInto(dir, file) {
   return file.name;
 }
 
-async function importOneBundle(root, bundle) {
+/** Bytes sampled from the start and end of the primary file. */
+const CONTENT_SAMPLE_BYTES = 64 * 1024;
+
+/** Every file of a bundle, in a stable role order. */
+function bundleFileList(bundle) {
+  if (bundle.kind === "stardict") {
+    return [bundle.ifo, bundle.idx, bundle.dict, bundle.syn].filter(Boolean);
+  }
+  if (bundle.kind === "mdict") {
+    return [bundle.mdx, ...bundle.mdd, ...bundle.css, ...(bundle.images || [])];
+  }
+  if (bundle.kind === "dict") return [bundle.index, bundle.dict];
+  if (bundle.kind === "slob") return [bundle.slob];
+  if (bundle.kind === "bgl") return [bundle.bgl];
+  return [];
+}
+
+/** The file whose content identifies a bundle. */
+function bundlePrimaryFile(bundle) {
+  if (bundle.kind === "stardict") return bundle.idx;
+  if (bundle.kind === "mdict") return bundle.mdx;
+  if (bundle.kind === "dict") return bundle.index;
+  if (bundle.kind === "slob") return bundle.slob;
+  if (bundle.kind === "bgl") return bundle.bgl;
+  return null;
+}
+
+const statSize = async (filePath) => (await fsp.stat(filePath)).size;
+
+/**
+ * Stable identity of a bundle: the sorted `name:size` listing plus a head/tail
+ * sample of the primary file, hashed with SHA-256. The format matches the
+ * mobile app, so a dictionary imported on one platform is recognized on the
+ * other.
+ */
+async function computeContentId(bundle) {
+  const files = bundleFileList(bundle);
+  const primary = bundlePrimaryFile(bundle);
+  if (!files.length || !primary) return "";
+
+  const listing = [];
+  for (const file of [...files].sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    listing.push(`${file.name}:${await statSize(file.absPath)}`);
+  }
+
+  const hash = crypto.createHash("sha256");
+  hash.update(`${listing.join("|")}\n`);
+
+  const size = await statSize(primary.absPath);
+  const fh = await fsp.open(primary.absPath, "r");
+  try {
+    const head = await readAt(fh, 0, Math.min(CONTENT_SAMPLE_BYTES, size));
+    const tail =
+      size > CONTENT_SAMPLE_BYTES
+        ? await readAt(fh, size - CONTENT_SAMPLE_BYTES, CONTENT_SAMPLE_BYTES)
+        : Buffer.alloc(0);
+    hash.update(`${head.toString("base64")}\n${tail.toString("base64")}`);
+  } finally {
+    await fh.close();
+  }
+  return hash.digest("hex");
+}
+
+/**
+ * A bundle is a duplicate when its content was imported before, or when it
+ * repeats the name of a dictionary imported before content ids existed (those
+ * entries carry no hash to compare).
+ */
+function isDuplicateDictionary(existing, name, contentId) {
+  const entries = Array.isArray(existing) ? existing : [];
+  if (contentId && entries.some((entry) => entry.contentId === contentId)) {
+    return true;
+  }
+  const key = String(name || "").trim().toLowerCase();
+  if (!key) return false;
+  return entries.some(
+    (entry) =>
+      !entry.contentId &&
+      String(entry.name || "").trim().toLowerCase() === key
+  );
+}
+
+/** Total size of the files stored for a bundle. */
+async function directorySize(dir) {
+  let total = 0;
+  for (const filePath of await listFiles(dir)) {
+    total += await statSize(filePath);
+  }
+  return total;
+}
+
+/** Headword count of an imported bundle; `undefined` when it cannot be read. */
+async function countEntries(meta, dir) {
+  try {
+    if (meta.kind === "stardict") {
+      const bytes = await fsp.readFile(path.join(dir, meta.files.idx));
+      return scanEntryOffsets(isGzip(bytes) ? gunzipTolerant(bytes) : bytes, 8)
+        .length;
+    }
+    if (meta.kind === "dict") {
+      const parsed = parseDictIndex(
+        await fsp.readFile(path.join(dir, meta.files.index), "utf8")
+      );
+      return parsed.words.length;
+    }
+    if (meta.kind === "mdict") {
+      return await readMdxKeyCount(path.join(dir, meta.files.mdx));
+    }
+    if (meta.kind === "slob") {
+      return (await probeSlob(path.join(dir, meta.files.slob))).wordCount;
+    }
+    if (meta.kind === "bgl") {
+      const reader = new BglReader();
+      await reader.load(path.join(dir, meta.files.bgl));
+      return reader.entryCount;
+    }
+  } catch (error) {
+    console.warn("Failed to count dictionary entries:", error);
+  }
+  return undefined;
+}
+
+async function importOneBundle(root, bundle, existing) {
   const id = bundle.id;
   const dir = path.join(root, id);
-  await fsp.mkdir(dir, { recursive: true });
 
+  // Both reads work on the picked files, so a duplicate is refused before the
+  // potentially huge copy.
+  const meta = await describeBundle(bundle);
+  const contentId = await computeContentId(bundle);
+  if (isDuplicateDictionary(existing, meta.name, contentId)) {
+    return { duplicate: meta.name || bundle.stem };
+  }
+
+  await fsp.mkdir(dir, { recursive: true });
   try {
     if (bundle.kind === "stardict") {
       bundle.ifo.name = await copyFileInto(dir, bundle.ifo);
@@ -2613,15 +2785,20 @@ async function importOneBundle(root, bundle) {
       bundle.bgl.name = await copyFileInto(dir, bundle.bgl);
     }
 
-    const meta = await describeBundle(bundle, dir);
-    return { id, ...meta };
+    return {
+      id,
+      ...meta,
+      wordCount: await countEntries(meta, dir),
+      size: await directorySize(dir),
+      contentId,
+    };
   } catch (error) {
     await fsp.rm(dir, { recursive: true, force: true }).catch(() => {});
     throw error;
   }
 }
 
-async function importDictionaryBundles(storagePath, filePaths) {
+async function importDictionaryBundles(storagePath, filePaths, existingDicts) {
   const root = dictRoot(storagePath);
   await fsp.mkdir(root, { recursive: true });
 
@@ -2631,7 +2808,7 @@ async function importDictionaryBundles(storagePath, filePaths) {
       )
     : [];
   if (!paths.length) {
-    return { ok: false, message: "No files selected" };
+    return { ok: false, message: "No files selected", duplicates: [] };
   }
 
   const { bundles, orphans } = groupBundlesByStem(paths);
@@ -2640,11 +2817,16 @@ async function importDictionaryBundles(storagePath, filePaths) {
       ok: false,
       message: "No dictionary bundle recognized",
       orphans: orphans.map((file) => file.name),
+      duplicates: [],
     };
   }
 
+  // Newly imported dictionaries are appended below, so selecting the same
+  // dictionary twice in one pick is refused as well.
+  const existing = Array.isArray(existingDicts) ? [...existingDicts] : [];
   let timestamp = Date.now();
   const imported = [];
+  const duplicates = [];
   const errors = [];
 
   for (const bundle of bundles) {
@@ -2654,7 +2836,13 @@ async function importDictionaryBundles(storagePath, filePaths) {
     }
     bundle.id = id;
     try {
-      imported.push(await importOneBundle(root, bundle));
+      const result = await importOneBundle(root, bundle, existing);
+      if (result.duplicate) {
+        duplicates.push(result.duplicate);
+        continue;
+      }
+      imported.push(result);
+      existing.push({ name: result.name, contentId: result.contentId });
     } catch (error) {
       errors.push({
         name: bundle.stem,
@@ -2666,6 +2854,7 @@ async function importDictionaryBundles(storagePath, filePaths) {
   return {
     ok: imported.length > 0,
     imported,
+    duplicates,
     orphans: orphans.map((file) => file.name),
     errors,
   };
@@ -2702,7 +2891,16 @@ async function importDictionaryBuffer(storagePath, payload) {
 
   try {
     const meta = await describeDirectory(dir, name);
-    return { ok: true, dict: { id, ...meta, name } };
+    return {
+      ok: true,
+      dict: {
+        id,
+        ...meta,
+        name,
+        wordCount: await countEntries(meta, dir),
+        size: await directorySize(dir),
+      },
+    };
   } catch (error) {
     return {
       ok: false,
@@ -2745,7 +2943,7 @@ async function describeDirectory(dir, nameOverride) {
       unsupportedReason: "unknown",
     };
   }
-  return describeBundle(bundles[0], dir, nameOverride);
+  return describeBundle(bundles[0], nameOverride);
 }
 
 async function migrateDictionaries(storagePath, dicts) {
@@ -2866,7 +3064,7 @@ async function getBundleMeta(storagePath, dictId) {
   const { bundles } = groupBundlesByStem(files);
   if (!bundles.length) throw new Error("Dictionary files are not recognized");
 
-  const meta = await describeBundle(bundles[0], dir);
+  const meta = await describeBundle(bundles[0]);
   bundleMetaCache.set(key, meta);
   return meta;
 }
