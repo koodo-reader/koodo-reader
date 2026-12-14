@@ -141,6 +141,8 @@ const AISetting = () => {
     const provider = KookitConfig.AiProviderList.find(
       (p) => p.id === providerId
     );
+    const { isCustomAIRequestParams, customAIRequestParams } =
+      stateRef.current;
     updateState({
       selectedProvider: providerId,
       selectedModel: "",
@@ -149,6 +151,11 @@ const AISetting = () => {
       modelId: "",
       fetchedModels: [],
       testResult: "",
+      // 已开启自定义且输入框为空时，跟随所选厂商预填默认参数
+      customAIRequestParams:
+        isCustomAIRequestParams && !customAIRequestParams.trim()
+          ? getDefaultAIRequestParams(providerId)
+          : customAIRequestParams,
     });
   };
 
@@ -335,6 +342,16 @@ const AISetting = () => {
       toast.success(
         t(isEditing ? "Update successful" : "Addition successful")
       );
+      if (!isEditing) {
+        toast(
+          t(
+            "Click Model assignment below the model list; complete the assignment before using the model"
+          ),
+          {
+            duration: 5000,
+          }
+        );
+      }
       handleFetchPlugins();
       resetForm();
     } catch (e: any) {

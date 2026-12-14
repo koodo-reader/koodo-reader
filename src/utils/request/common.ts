@@ -98,13 +98,13 @@ export interface AICustomRequestParams {
   customAIRequestParams?: string;
 }
 
-// 某个厂商内置的关闭思考参数，用于表单预填
+// 某个厂商内置的关闭思考参数，用于表单预填；没有对应厂商时填空串
 export const getDefaultAIRequestParams = (providerId: string): string => {
-  return JSON.stringify(
-    CommonTool.getDisableThinkingParams(providerId || "") || {},
-    null,
-    2
-  );
+  const params = CommonTool.getDisableThinkingParams(providerId || "");
+  if (!params || Object.keys(params).length === 0) {
+    return "";
+  }
+  return JSON.stringify(params, null, 2);
 };
 
 // 解析用户为单个模型填写的自定义参数，必须是纯对象

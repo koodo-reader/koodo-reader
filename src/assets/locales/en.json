@@ -750,6 +750,7 @@
   "AI dictionary model": "AI dictionary model",
   "AI assistance model": "AI assistance model",
   "Model assignment": "Model assignment",
+  "Click Model assignment below the model list; complete the assignment before using the model": "Click Model assignment below the model list; complete the assignment before using the model",
   "Custom AI request parameters": "Custom AI request parameters",
   "Enter custom request parameters in JSON format": "Enter custom request parameters in JSON format",
   "Invalid JSON format": "Invalid JSON format",

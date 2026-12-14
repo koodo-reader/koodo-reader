@@ -1187,6 +1187,7 @@
   "Relink": "重新链接",
   "Please click the Koodo Reader extension icon in the upper right corner of the browser, authorize the request to this endpoint, and try again": "请点击浏览器右上角的 Koodo Reader 扩展图标，授权访问此域名，然后重试",
   "Model assignment": "模型分配",
+  "Click Model assignment below the model list; complete the assignment before using the model": "点击模型列表下方的模型分配，完成分配之后才能开始使用",
   "Custom AI request parameters": "自定义 AI 请求参数",
   "Enter custom request parameters in JSON format": "以 JSON 格式输入自定义请求参数",
   "Invalid JSON format": "JSON 格式无效",

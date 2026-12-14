@@ -47,6 +47,8 @@ describe("getAIRequestParams", () => {
     expect(JSON.parse(getDefaultAIRequestParams("openai"))).toEqual({
       reasoning_effort: "none",
     });
-    expect(JSON.parse(getDefaultAIRequestParams("custom"))).toEqual({});
+    // 没有对应厂商的关闭思考参数时填空串
+    expect(getDefaultAIRequestParams("custom")).toBe("");
+    expect(getDefaultAIRequestParams("google")).toBe("");
   });
 });
