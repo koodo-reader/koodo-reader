@@ -402,7 +402,8 @@ const PopupAssist = (props: PopupAssistProps) => {
               }
               answerTextAccumulator.current += result.text;
             }
-          }
+          },
+          config
         );
         stopUpdateInterval(answerTextAccumulator.current);
         const finalAnswer = answerTextAccumulator.current;

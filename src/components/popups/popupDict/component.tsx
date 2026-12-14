@@ -227,7 +227,8 @@ const PopupDict = (props: PopupDictProps) => {
               }
               aiTextAccumulator.current += result.text;
             }
-          }
+          },
+          config
         );
         stopUpdateInterval();
         aiTextAccumulator.current = "";
