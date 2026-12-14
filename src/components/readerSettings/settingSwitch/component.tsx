@@ -6,6 +6,7 @@ import { readerSettingList } from "../../../constants/settingList";
 import toast from "react-hot-toast";
 import {
   isReadingRawPDF,
+  isRevertDirectionBook,
   isStartFromEvenSupported,
 } from "../../../utils/common";
 import BookUtil from "../../../utils/file/bookUtil";
@@ -41,8 +42,7 @@ const SettingSwitch = (props: SettingSwitchProps) => {
     ),
     isShowTotalPage: ConfigService.getReaderConfig("isShowTotalPage") === "yes",
     isStartFromEven: ConfigService.getReaderConfig("isStartFromEven") === "yes",
-    isRevertDirection:
-      ConfigService.getReaderConfig("revertDirection") === "yes",
+    isRevertDirection: isRevertDirectionBook(currentBook?.key),
     isHideBackground:
       ConfigService.getReaderConfig("isHideBackground") === "yes",
     isHideFooter: ConfigService.getReaderConfig("isHideFooter") === "yes",
@@ -65,6 +65,8 @@ const SettingSwitch = (props: SettingSwitchProps) => {
       isAllowScript: ConfigService.getAllListConfig(
         "allowScriptBooks"
       ).includes(currentBook?.key),
+      // 从右往左翻页按书保存，切换书籍后重新读取当前书籍的开关状态
+      isRevertDirection: isRevertDirectionBook(currentBook?.key),
     }));
   }, [currentBook?.key]);
 
@@ -235,10 +237,17 @@ const SettingSwitch = (props: SettingSwitchProps) => {
                   ...prev,
                   isRevertDirection: next,
                 }));
-                ConfigService.setReaderConfig(
-                  "revertDirection",
-                  next ? "yes" : "no"
-                );
+                if (next) {
+                  ConfigService.setListConfig(
+                    currentBook.key,
+                    "revertDirectionBooks"
+                  );
+                } else {
+                  ConfigService.deleteListConfig(
+                    currentBook.key,
+                    "revertDirectionBooks"
+                  );
+                }
                 toast(t("Change successful"));
                 setTimeout(async () => {
                   await renderBookFunc();

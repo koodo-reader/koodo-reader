@@ -45,6 +45,7 @@ import {
   isPaginatedBook,
   isReadingAidMode,
   isReadingRawPDF,
+  isRevertDirectionBook,
   saveOcrCache,
   throttle,
 } from "../../utils/common";
@@ -459,8 +460,9 @@ const Viewer = (props: ViewerProps) => {
           enabled: ConfigService.getReaderConfig("isTextColor") === "yes",
         },
         codeHighlight: ConfigService.getReaderConfig("codeHighlight") || "",
-        revertDirection:
-          ConfigService.getReaderConfig("revertDirection") || "no",
+        revertDirection: isRevertDirectionBook(propsRef.current.currentBook.key)
+          ? "yes"
+          : "no",
         parserRegex: getParserRegex(
           propsRef.current.currentBook.format,
           propsRef.current.currentBook.key
