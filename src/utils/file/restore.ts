@@ -392,6 +392,9 @@ export const restoreFromfilePath = async (filePath: string) => {
     return false;
   }
 
+  // 主进程刚把 cover/ 目录下的文件整体改写过，渲染进程缓存的目录列表已经失效
+  CoverUtil.invalidateCoverCache();
+
   // 主进程已流式写盘资产文件，并回传 config 类文件 Buffer，在此处理。
   const configFiles: { name: string; buffer: ArrayBuffer }[] =
     result.configFiles || [];
