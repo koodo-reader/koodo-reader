@@ -2,7 +2,7 @@
 
 **任何一次会话开始时，在动代码之前，必须先读取并遵守 `karpathy-guidelines` skill。**
 
-- skill 文件：`~/.pi/agent/skills/karpathy-guidelines/SKILL.md`，也可用 `/skill:karpathy-guidelines` 强制加载
+- skill 文件：`D:\Software\magpie\data\library\skills\karpathy-guidelines\SKILL.md`（`~/.pi/agent/skills/karpathy-guidelines` 是指向它的软链接），也可用 `/skill:karpathy-guidelines` 强制加载
 - 触发条件：本仓库内**所有**写代码、改代码、审阅/重构代码的任务，包括看起来“只是改一行”的小改动
 - 加载后按其四条准则执行：先想再写（显式说明假设、有歧义就问）、最简单方案（不做投机性设计）、外科手术式改动（只碰必须碰的行）、给出可验证的成功标准
 - 例外：纯问答、纯信息查询、纯命令执行（如 `ls`、`git status`）可不加载；但只要涉及产出或修改代码就必须加载
