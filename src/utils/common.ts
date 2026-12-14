@@ -2759,6 +2759,13 @@ export const clearOcrCache = (bookKey: string) => {
     console.error("Failed to clear ocr cache:", error);
   }
 };
+// “从右往左翻页”按书保存：记录开启该模式的书籍，与段落模式等阅读辅助开关一致
+export const isRevertDirectionBook = (bookKey?: string) => {
+  return (
+    !!bookKey &&
+    ConfigService.getAllListConfig("revertDirectionBooks").includes(bookKey)
+  );
+};
 export const isReadingRawPDF = (book: Book) => {
   return (
     book.format === "PDF" &&

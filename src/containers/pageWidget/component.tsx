@@ -11,6 +11,7 @@ import {
   isPaginatedBook,
   isRateLimitedResult,
   isReadingRawPDF,
+  isRevertDirectionBook,
 } from "../../utils/common";
 import toast from "react-hot-toast";
 import { isElectron } from "react-device-detect";
@@ -544,8 +545,7 @@ const PageWidget = () => {
 
   // 从右往左翻页时双页版面镜像，footer 页码位置同步交换
   const isRevertDirection =
-    ConfigService.getReaderConfig("revertDirection") === "yes" &&
-    textOrientation !== "vertical";
+    isRevertDirectionBook(currentBook?.key) && textOrientation !== "vertical";
   const isSwappedPage = isRevertDirection && !state.isSingle;
   const leftPage = isSwappedPage ? state.nextPage : state.prevPage;
   const rightPage = isSwappedPage ? state.prevPage : state.nextPage;
