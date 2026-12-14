@@ -750,6 +750,12 @@
   "AI dictionary model": "AI dictionary model",
   "AI assistance model": "AI assistance model",
   "Model assignment": "Model assignment",
+  "Click Model assignment below the model list; complete the assignment before using the model": "Click Model assignment below the model list; complete the assignment before using the model",
+  "Custom AI request parameters": "Custom AI request parameters",
+  "Enter custom request parameters in JSON format": "Enter custom request parameters in JSON format",
+  "Invalid JSON format": "Invalid JSON format",
+  "Request parameters must be a JSON object": "Request parameters must be a JSON object",
+  "When enabled, this model uses these parameters instead of the built-in ones used to disable thinking": "When enabled, this model uses these parameters instead of the built-in ones used to disable thinking",
   "Added AI models": "Added AI models",
   "No AI models added yet": "No AI models added yet",
   "Add new model": "Add new model",
@@ -1000,6 +1006,7 @@
   "Import dictionary": "Import dictionary",
   "Different dictionary formats need different files, please select the files that match your format:\nMDict: select the .mdx file, optionally together with its .mdd and .css files\nStarDict: select the .ifo, .idx and .dict files (compressed .dict.dz or .idx.gz variants also work), optionally with .syn\nDICT: select the .index and .dict files (or .dict.dz)\nSlob: select the single .slob file\nBGL: select the single .bgl file": "Different dictionary formats need different files, please select the files that match your format:\nMDict: select the .mdx file, optionally together with its .mdd and .css files\nStarDict: select the .ifo, .idx and .dict files (compressed .dict.dz or .idx.gz variants also work), optionally with .syn\nDICT: select the .index and .dict files (or .dict.dz)\nSlob: select the single .slob file\nBGL: select the single .bgl file",
   "Download open dictionaries": "Download open dictionaries",
+  "For MDict, the images (png, jpg, gif, svg, webp) stored next to the .mdx can be selected as well, they are used for the entry icons": "For MDict, the images (png, jpg, gif, svg, webp) stored next to the .mdx can be selected as well, they are used for the entry icons",
   "Dictionary already downloaded": "Dictionary already downloaded",
   "Source": "Source",
   "Local dictionary": "Local dictionary",
@@ -1128,6 +1135,7 @@
   "Unsupported": "Unsupported",
   "This dictionary format is not supported": "This dictionary format is not supported",
   "Dictionary lookup failed": "Dictionary lookup failed",
+  "Failed to play the audio": "Failed to play the audio",
   "Failed to fetch metadata": "Failed to fetch metadata",
   "Please fill in all fields": "Please fill in all fields",
   "Validating server info...": "Validating server info...",
@@ -1237,5 +1245,7 @@
   "Priority support": "Priority support",
   "Unlock Pro features on all Platform": "Unlock Pro features on all Platform",
   "No path found for this book": "No path found for this book",
-  "Please use the Convert PDF to Text feature first, then start listening": "Please use the Convert PDF to Text feature first, then start listening"
+  "Please use the Convert PDF to Text feature first, then start listening": "Please use the Convert PDF to Text feature first, then start listening",
+  "Words": "Words",
+  "Already imported": "Already imported"
 }

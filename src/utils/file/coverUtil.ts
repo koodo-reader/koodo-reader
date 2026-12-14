@@ -41,7 +41,24 @@ class AsyncQueue {
 }
 
 const saveCoverQueue = new AsyncQueue();
+
+// 书库上万本时 cover 目录里也有上万个文件，而每张卡片都要查一次自己的封面：
+// 逐个 readdirSync 是同步 IO，开销 = 卡片数 × 文件数。这里把目录列表缓存一份，
+// 增删封面后失效。
+let coverDir: string | null = null;
+let coverFiles: string[] = [];
+
 class CoverUtil {
+  static invalidateCoverCache() {
+    coverDir = null;
+  }
+  private static readCoverDir(directoryPath: string, fs: any) {
+    if (coverDir !== directoryPath) {
+      coverDir = directoryPath;
+      coverFiles = fs.readdirSync(directoryPath);
+    }
+    return coverFiles;
+  }
   static async getCover(book: BookModel) {
     if (isElectron) {
       var fs = window.electronAPI.fs;
@@ -50,7 +67,7 @@ class CoverUtil {
       if (!fs.existsSync(directoryPath)) {
         return book.cover;
       }
-      const files = fs.readdirSync(directoryPath);
+      const files = this.readCoverDir(directoryPath, fs);
       const imageFiles = files.filter((file) => file.startsWith(book.key));
       if (imageFiles.length === 0) {
         return book.cover;
@@ -107,7 +124,7 @@ class CoverUtil {
       if (!fs.existsSync(directoryPath)) {
         return false;
       }
-      const files = fs.readdirSync(directoryPath);
+      const files = this.readCoverDir(directoryPath, fs);
       const imageFiles = files.filter((file) => file.startsWith(book.key));
       return imageFiles.length > 0;
     } else {
@@ -134,7 +151,7 @@ class CoverUtil {
       if (!fs.existsSync(directoryPath)) {
         return;
       }
-      const files = fs.readdirSync(directoryPath);
+      const files = this.readCoverDir(directoryPath, fs);
       const imageFiles = files.filter((file) => file.startsWith(key));
       if (imageFiles.length === 0) {
         return;
@@ -143,6 +160,7 @@ class CoverUtil {
       if (fs.existsSync(imageFilePath)) {
         fs.unlinkSync(imageFilePath);
       }
+      this.invalidateCoverCache();
     } else {
       if (ConfigService.getItem("isUseLocal") === "yes") {
         let coverList = await this.getLocalCoverList();
@@ -167,7 +185,7 @@ class CoverUtil {
         if (!fs.existsSync(directoryPath)) {
           return;
         }
-        const files = fs.readdirSync(directoryPath);
+        const files = this.readCoverDir(directoryPath, fs);
         const imageFiles = files.filter((file) => file.startsWith(key));
         if (imageFiles.length === 0) {
           return;
@@ -176,6 +194,7 @@ class CoverUtil {
         if (fs.existsSync(imageFilePath)) {
           fs.unlinkSync(imageFilePath);
         }
+        this.invalidateCoverCache();
       } else {
         if (ConfigService.getItem("isUseLocal") === "yes") {
           let coverList = await this.getLocalCoverList();
@@ -206,7 +225,7 @@ class CoverUtil {
       if (!fs.existsSync(directoryPath)) {
         fs.mkdirSync(directoryPath, { recursive: true });
       }
-      let files = fs.readdirSync(directoryPath);
+      let files = this.readCoverDir(directoryPath, fs);
       let existingCover = files.find((file) => file.startsWith(book.key));
       if (existingCover) {
         fs.unlinkSync(path.join(directoryPath, existingCover));
@@ -216,6 +235,7 @@ class CoverUtil {
         path.join(directoryPath, `${book.key}.${result.extension}`),
         Buffer.from(result.arrayBuffer)
       );
+      this.invalidateCoverCache();
       await this.uploadCover(
         book.key + "." + this.base64ToFileType(book.cover)
       );
@@ -333,6 +353,7 @@ class CoverUtil {
         console.error("download cover failed");
         return;
       }
+      this.invalidateCoverCache();
     } else {
       let syncUtil = await SyncService.getSyncUtil();
 
@@ -417,8 +438,8 @@ class CoverUtil {
       if (!fs.existsSync(directoryPath)) {
         return [];
       }
-      const files = fs.readdirSync(directoryPath);
-      return files;
+      const files = this.readCoverDir(directoryPath, fs);
+      return [...files];
     } else {
       if (ConfigService.getItem("isUseLocal") === "yes") {
         let coverList = await LocalFileManager.listFiles("cover");

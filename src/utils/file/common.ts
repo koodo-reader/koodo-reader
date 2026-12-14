@@ -127,6 +127,7 @@ export const upgradeStorage = async (
         }
       }
       await DatabaseService.saveAllRecords(books, "books");
+      CoverUtil.invalidateCoverCache();
     }
 
     //uprade book files

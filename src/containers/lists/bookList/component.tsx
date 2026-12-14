@@ -1,6 +1,12 @@
 import { useLatest } from "../../../utils/hooks/useLatest";
 import { useTranslation } from "react-i18next";
-import React, { useEffect, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import "./booklist.css";
 import BookCardItem from "../../../components/bookCardItem";
 import BookListItem from "../../../components/bookListItem";
@@ -20,6 +26,11 @@ import { isElectron } from "react-device-detect";
 import DatabaseService from "../../../utils/storage/databaseService";
 import { throttle } from "../../../utils/common";
 import { useAppStore } from "../../../store/useAppStore";
+import {
+  buildRowOffsets,
+  getAveragePitch,
+  getVisibleRowRange,
+} from "./virtual";
 
 export interface BookListState {
   favoriteBooks: number;
@@ -34,6 +45,21 @@ export interface BookListState {
 const collectionUtil = new CollectionUtil(ConfigService);
 declare var window: any;
 let currentBookMode = "home";
+// 可见区域上下各多渲染几行，避免快速滚动时出现空白
+const BUFFER_ROWS = 2;
+// 还没量到行距时用的估值
+const ESTIMATED_ROW_PITCH = 200;
+// 上下占位元素：clear 兼容 float 布局（card），flex-basis 兼容 flex 布局（cover）
+const spacerStyle: React.CSSProperties = {
+  width: "100%",
+  flex: "0 0 100%",
+  clear: "both",
+  pointerEvents: "none",
+};
+// 列表项的根元素。右键菜单（.action-dialog-parent）会作为额外子节点插进来，
+// 它不是一行，量行高时必须跳过
+const ITEM_SELECTOR =
+  ".book-list-item, .book-list-item-container, .book-list-cover-item";
 function getBookCountPerPage() {
   const container = document.querySelector(
     ".book-list-container"
@@ -76,6 +102,22 @@ const BookList = () => {
   const stateRef = useLatest(state);
   // 列表代际：整表刷新时自增，在途的 load-more 结果据此丢弃，避免同一页被追加两次
   const loadTokenRef = useRef(0);
+
+  // ── 窗口化渲染 ──────────────────────────────────────────
+  // 只渲染可见行上下各 BUFFER_ROWS 行，其余用上下两个占位 div 撑高度。
+  // 行高不写死：cover/card 卡片高度不一致（空封面、禁用裁剪、合集），
+  // 每次渲染后按 DOM 里真实的换行位置量一遍行距。
+  const [scrollTop, setScrollTop] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const [columns, setColumns] = useState(0);
+  const [firstRowTop, setFirstRowTop] = useState(0);
+  const [rowPitches, setRowPitches] = useState<(number | undefined)[]>([]);
+  // 本次渲染的起始行，量行高时用来换算绝对行号
+  const windowStartRef = useRef(0);
+  const syncScrollTop = useMemo(
+    () => throttle((value: number) => setScrollTop(value), 32),
+    []
+  );
 
   const handleKeyFilter = (items: any[], arr: string[]) => {
     let itemArr: any[] = [];
@@ -209,14 +251,17 @@ const BookList = () => {
     });
   };
 
-  const handleBooks = () => {
+  const handleBooks = (
+    isHideShelfBook = stateRef.current.isHideShelfBook,
+    readingStatusFilter = stateRef.current.readingStatusFilter
+  ) => {
     let bookMode = isSearch
       ? "search"
       : shelfTitle
         ? "shelf"
         : mode === "favorite"
           ? "favorite"
-          : stateRef.current.isHideShelfBook
+          : isHideShelfBook
             ? "hide"
             : "home";
     let filteredBooks =
@@ -234,10 +279,10 @@ const BookList = () => {
     if (bookMode === "hide") {
       filteredBooks = handleFilterShelfBook(filteredBooks);
     }
-    if (stateRef.current.readingStatusFilter) {
+    if (readingStatusFilter) {
       filteredBooks = filterBooksByReadingStatus(
         filteredBooks,
-        stateRef.current.readingStatusFilter
+        readingStatusFilter
       );
     }
     const topBookKeys: string[] = ConfigService.getAllListConfig("topBooks");
@@ -254,6 +299,71 @@ const BookList = () => {
       bookMode,
     };
   };
+
+  // 列表内容只跟这几个输入有关；收藏/置顶/书架/合集的改动都会触发
+  // handleFetchBooks()（books 引用变化），所以用引用比较缓存是安全的
+  const listData = useMemo(() => {
+    if (!books) {
+      return {
+        filteredBooks: [] as Book[],
+        bookMode: "home",
+        totalBookCount: 0,
+      };
+    }
+    const { books: filteredBooks, bookMode } = handleBooks(
+      state.isHideShelfBook,
+      state.readingStatusFilter
+    );
+    return {
+      filteredBooks,
+      bookMode,
+      totalBookCount: getBookTotalCount(filteredBooks),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    books,
+    searchResults,
+    isSearch,
+    mode,
+    shelfTitle,
+    state.isHideShelfBook,
+    state.readingStatusFilter,
+  ]);
+
+  const displayedBooks = useMemo(() => {
+    if (isSearch) {
+      return listData.filteredBooks;
+    }
+    const filteredKeys = new Set(listData.filteredBooks.map((b) => b.key));
+    return state.fullBooksData.filter((b) => filteredKeys.has(b.key));
+  }, [isSearch, listData.filteredBooks, state.fullBooksData]);
+
+  // shift 连选要在点击时读到最新的整组书，但引用必须稳定
+  const allBooksRef = useRef<BookModel[]>([]);
+  allBooksRef.current = displayedBooks;
+
+  // 当前窗口：行偏移 -> 可见行 -> 要渲染的下标范围
+  const totalRows = columns > 0 ? Math.ceil(displayedBooks.length / columns) : 0;
+  const averagePitch = getAveragePitch(rowPitches, ESTIMATED_ROW_PITCH);
+  const rowOffsets = useMemo(
+    () => buildRowOffsets(totalRows, rowPitches, averagePitch, firstRowTop),
+    [totalRows, rowPitches, averagePitch, firstRowTop]
+  );
+  const { startRow, endRow } = getVisibleRowRange(
+    rowOffsets,
+    scrollTop,
+    viewportHeight,
+    BUFFER_ROWS
+  );
+  // 还没量出列数时（首屏）整页渲染，量到之后自动切成窗口
+  const startIndex = columns > 0 ? startRow * columns : 0;
+  const endIndex =
+    columns > 0
+      ? Math.min(endRow * columns, displayedBooks.length)
+      : displayedBooks.length;
+  const topSpacerHeight = rowOffsets[startRow] - firstRowTop;
+  const bottomSpacerHeight = rowOffsets[totalRows] - rowOffsets[endRow];
+  windowStartRef.current = startRow;
 
   const loadFullBooksData = async (
     displayedBooksCount = stateRef.current.displayedBooksCount
@@ -353,7 +463,9 @@ const BookList = () => {
 
   const handleScroll = () => {
     const scrollContainerCurrent = scrollContainer.current;
-    if (!scrollContainerCurrent || stateRef.current.isLoadingMore) return;
+    if (!scrollContainerCurrent) return;
+    syncScrollTop(scrollContainerCurrent.scrollTop);
+    if (stateRef.current.isLoadingMore) return;
 
     const { scrollTop, scrollHeight, clientHeight } = scrollContainerCurrent;
     if (scrollTop + clientHeight >= scrollHeight - 300) {
@@ -474,29 +586,86 @@ const BookList = () => {
     const scale = parseFloat(e.target.value);
     setState((prevState) => ({ ...prevState, cardScale: scale }));
     ConfigService.setReaderConfig("cardScale", String(scale));
+    // 卡片尺寸变了，已测行高作废
+    setRowPitches([]);
   };
 
-  const renderBookList = (books: Book[], bookMode: string) => {
-    if (books.length === 0 && !isSearch) {
+  // 量行高：按 DOM 里真实的换行分组，行距 = 下一行顶部 - 本行顶部。
+  // 没有依赖数组，因为每次渲染后都要重新确认。
+  useLayoutEffect(() => {
+    const box = scrollContainer.current;
+    if (!box) return;
+    if (box.clientHeight !== viewportHeight) {
+      setViewportHeight(box.clientHeight);
+    }
+    const rows: { top: number; count: number }[] = [];
+    let firstItem: HTMLElement | null = null;
+    for (const el of Array.from(box.children) as HTMLElement[]) {
+      if (!el.matches(ITEM_SELECTOR)) continue;
+      firstItem = firstItem || el;
+      const last = rows[rows.length - 1];
+      if (last && last.top === el.offsetTop) {
+        last.count += 1;
+      } else {
+        rows.push({ top: el.offsetTop, count: 1 });
+      }
+    }
+    if (!firstItem) return;
+
+    const startRow = windowStartRef.current;
+    // 窗口从整行开始，所以首行就是列数。只有一行时推不出来（数据末尾的半行，
+    // 或刚切换视图模式），改用“容器宽度 / 卡片宽度”估算，下一帧会按真实换行校正
+    const itemWidth = firstItem.offsetWidth || box.clientWidth;
+    const nextColumns =
+      rows.length > 1
+        ? rows[0].count
+        : Math.max(1, Math.floor(box.clientWidth / itemWidth));
+    // 列数变了（窗口宽度变化）行号对应关系全变，已测行高作废
+    const reset = nextColumns !== columns;
+    const nextPitches = reset ? [] : rowPitches.slice();
+    let changed = reset;
+    for (let i = 0; i < rows.length - 1; i++) {
+      const pitch = rows[i + 1].top - rows[i].top;
+      if (pitch > 0 && nextPitches[startRow + i] !== pitch) {
+        nextPitches[startRow + i] = pitch;
+        changed = true;
+      }
+    }
+    // 窗口从第 0 行开始时才能量到首行顶部（list 模式有 12px 上边距）
+    const nextFirstRowTop = startRow === 0 ? rows[0].top : firstRowTop;
+    if (changed || nextFirstRowTop !== firstRowTop) {
+      setColumns(nextColumns);
+      setFirstRowTop(nextFirstRowTop);
+      setRowPitches(nextPitches);
+    }
+  });
+
+  // 切换视图模式后卡片尺寸变了，已测行高作废
+  useEffect(() => {
+    setRowPitches([]);
+  }, [viewMode]);
+
+  const renderBookList = (
+    books: Book[],
+    bookMode: string,
+    startIndex: number
+  ) => {
+    if (listData.filteredBooks.length === 0 && !isSearch) {
       return <Navigate to="/manager/empty" replace />;
     }
     if (bookMode !== currentBookMode) {
       currentBookMode = bookMode;
     }
 
-    const filteredKeys = new Set(books.map((b) => b.key));
-    const displayedBooks = isSearch
-      ? books
-      : state.fullBooksData.filter((b) => filteredKeys.has(b.key));
-
-    return displayedBooks.map((item: BookModel, index: number) => {
+    return books.map((item: BookModel, offsetIndex: number) => {
+      const index = startIndex + offsetIndex;
       if (collectionUtil.isCollection(item.key)) {
         const collection = collectionUtil.getCollection(item.key);
         if (!collection) return null;
         const collectionProps = {
           collection,
           isSelected: selectedBooks.indexOf(item.key) > -1,
-          allBooks: displayedBooks,
+          allBooksRef,
           bookIndex: index,
         };
         return viewMode === "list" ? (
@@ -525,32 +694,32 @@ const BookList = () => {
       }
       return viewMode === "list" ? (
         <BookListItem
-          key={index}
+          key={item.key}
           {...({
             book: item,
             isSelected: selectedBooks.indexOf(item.key) > -1,
-            allBooks: displayedBooks,
+            allBooksRef,
             bookIndex: index,
           } as any)}
         />
       ) : viewMode === "card" ? (
         <BookCardItem
-          key={index}
+          key={item.key}
           {...({
             book: item,
             cardScale: state.cardScale,
             isSelected: selectedBooks.indexOf(item.key) > -1,
-            allBooks: displayedBooks,
+            allBooksRef,
             bookIndex: index,
           } as any)}
         />
       ) : (
         <BookCoverItem
-          key={index}
+          key={item.key}
           {...({
             book: item,
             isSelected: selectedBooks.indexOf(item.key) > -1,
-            allBooks: displayedBooks,
+            allBooksRef,
             bookIndex: index,
           } as any)}
         />
@@ -564,8 +733,7 @@ const BookList = () => {
   if ((state.favoriteBooks === 0 && mode === "favorite") || !books[0]) {
     return <Navigate to="/manager/empty" replace />;
   }
-  const { books: displayedBookList, bookMode } = handleBooks();
-  const totalBookCount = getBookTotalCount(displayedBookList);
+  const totalBookCount = listData.totalBookCount;
   return (
     <>
       <div
@@ -641,7 +809,17 @@ const BookList = () => {
             ref={scrollContainer}
             style={{ "--card-scale": state.cardScale } as React.CSSProperties}
           >
-            {renderBookList(displayedBookList, bookMode)}
+            <div
+              style={{ ...spacerStyle, height: topSpacerHeight }}
+            />
+            {renderBookList(
+              displayedBooks.slice(startIndex, endIndex),
+              listData.bookMode,
+              startIndex
+            )}
+            <div
+              style={{ ...spacerStyle, height: bottomSpacerHeight }}
+            />
           </ul>
         </div>
       </div>

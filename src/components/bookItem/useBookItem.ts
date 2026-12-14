@@ -4,6 +4,11 @@ import BookUtil from "../../utils/file/bookUtil";
 import CoverUtil from "../../utils/file/coverUtil";
 import { ConfigService, CollectionUtil } from "../../assets/lib/kookit-extra-browser.min";
 import {
+  getBookRecordLocation,
+  isFavoriteKey,
+  isTopKey,
+} from "../../utils/reader/bookConfigCache";
+import {
   setBookDragData,
   parseBookDragData,
   isBookDragEvent,
@@ -21,7 +26,8 @@ export interface BookItemSharedProps {
   isSelectBook: boolean;
   isSelected?: boolean;
   selectedBooks: string[];
-  allBooks?: BookModel[];
+  // 只给 shift 连选用，用 ref 传：数组引用变化不能让整张列表重渲染
+  allBooksRef?: { current: BookModel[] };
   bookIndex?: number;
   handleRefreshBookCover: (key: string) => void;
   handleReadingBook: (book: BookModel) => void;
@@ -39,7 +45,7 @@ export function useBookItem(props: BookItemSharedProps) {
     isSelectBook,
     isSelected,
     selectedBooks,
-    allBooks,
+    allBooksRef,
     bookIndex,
     handleRefreshBookCover,
     handleReadingBook,
@@ -50,9 +56,7 @@ export function useBookItem(props: BookItemSharedProps) {
     handleAddCollectionDialog,
   } = props;
 
-  const [isFavorite, setIsFavorite] = useState(
-    ConfigService.getAllListConfig("favoriteBooks").indexOf(book.key) > -1
-  );
+  const [isFavorite, setIsFavorite] = useState(isFavoriteKey(book.key));
   const [left, setLeft] = useState(0);
   const [top, setTop] = useState(0);
   const [direction, setDirection] = useState("horizontal");
@@ -120,9 +124,7 @@ export function useBookItem(props: BookItemSharedProps) {
       }
       const newIsBookOffline = await BookUtil.isBookOffline(book.key);
       if (!cancelled) {
-        setIsFavorite(
-          ConfigService.getAllListConfig("favoriteBooks").indexOf(book.key) > -1
-        );
+        setIsFavorite(isFavoriteKey(book.key));
         setCover(newCover);
         setIsCoverExist(newIsCoverExist);
         setIsBookOffline(newIsBookOffline);
@@ -136,6 +138,7 @@ export function useBookItem(props: BookItemSharedProps) {
   }, [book.key, refreshBookKey]); // intentionally omitting other deps to replicate componentWillReceiveProps behaviour
 
   const handleShiftSelect = useCallback(() => {
+    const allBooks = allBooksRef?.current;
     if (!allBooks || bookIndex === undefined) return;
     let firstSelectedIndex = -1;
     let lastSelectedIndex = -1;
@@ -167,7 +170,7 @@ export function useBookItem(props: BookItemSharedProps) {
       handleSelectedBooks(merged);
     }
   }, [
-    allBooks,
+    allBooksRef,
     bookIndex,
     selectedBooks,
     isSelectBook,
@@ -235,11 +238,7 @@ export function useBookItem(props: BookItemSharedProps) {
   );
 
   const getPercentage = useCallback((): string => {
-    const record = ConfigService.getObjectConfig(
-      book.key,
-      "recordLocation",
-      {}
-    );
+    const record = getBookRecordLocation(book.key);
     if (record && record.percentage) {
       return record.percentage;
     }
@@ -247,13 +246,11 @@ export function useBookItem(props: BookItemSharedProps) {
   }, [book.key]);
 
   const isFavoriteBook = useCallback((): boolean => {
-    return (
-      ConfigService.getAllListConfig("favoriteBooks").indexOf(book.key) > -1
-    );
+    return isFavoriteKey(book.key);
   }, [book.key]);
 
   const isTopBook = useCallback((): boolean => {
-    return ConfigService.getAllListConfig("topBooks").indexOf(book.key) > -1;
+    return isTopKey(book.key);
   }, [book.key]);
 
   const handleBookDragStart = useCallback(

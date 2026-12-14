@@ -19,7 +19,7 @@ import BookModel from "../../models/Book";
 export interface BookCoverProps {
   book: BookModel;
   isSelected?: boolean;
-  allBooks?: BookModel[];
+  allBooksRef?: { current: BookModel[] };
   bookIndex?: number;
 }
 
@@ -310,4 +310,4 @@ const BookCoverItem: React.FC<BookCoverProps> = (props) => {
   );
 };
 
-export default BookCoverItem;
+export default React.memo(BookCoverItem);

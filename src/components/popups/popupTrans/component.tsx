@@ -189,7 +189,8 @@ const PopupTrans = (props: PopupTransProps) => {
             }
             textAccumulator.current += result.text;
           }
-        }
+        },
+        config
       );
       stopUpdateInterval();
       textAccumulator.current = "";
