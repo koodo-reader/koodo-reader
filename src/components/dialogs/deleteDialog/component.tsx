@@ -124,6 +124,8 @@ const DeleteDialog = (props: DeleteDialogProps) => {
       return;
     }
     deleteKeyFromShelf(currentBook.key);
+    // 只改了 shelfList 配置，books 引用不变；不刷新的话列表缓存不会失效
+    handleFetchBooks();
   };
 
   const deleteBook = (key: string, format: string) => {
