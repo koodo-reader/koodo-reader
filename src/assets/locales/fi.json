@@ -319,7 +319,7 @@
   "Reset successful": "Nollaus onnistui",
   "Reset": "Nollaa",
   "Close": "Sulje",
-  "Set default sync option": "Aseta oletussynkronointi",
+  "Default sync option": "Oletussynkronointi",
   "Get device identifier": "Hae laitteen tunniste",
   "Sync failed": "Synkronointi epäonnistui",
   "Previous page": "Edellinen sivu",

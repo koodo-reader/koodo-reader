@@ -319,7 +319,7 @@
   "Reset successful": "སླར་སྒྲིག་ལེགས་སྒྲུབ།",
   "Reset": "སླར་སྒྲིག",
   "Close": "ཁ་བསྡམ།",
-  "Set default sync option": "སྔོན་སྒྲིག་སྒྲིག་མཐུན་འདེམས་སྒྲིག་བཞག",
+  "Default sync option": "སྔོན་སྒྲིག་སྒྲིག་མཐུན་འདེམས་སྒྲིག",
   "Get device identifier": "ཐབས་འཕྲུལ་ངོ་རྟགས་ལེན།",
   "Sync failed": "སྒྲིག་མཐུན་མ་སྒྲུབ།",
   "Previous page": "ཤོག་ངོས་སྔོན་པ།",

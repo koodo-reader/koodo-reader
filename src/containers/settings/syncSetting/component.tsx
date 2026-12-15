@@ -1019,7 +1019,7 @@ const SyncSetting = () => {
         </div>
       )}
       <div className="setting-dialog-new-title">
-        <Trans>Set default sync option</Trans>
+        <Trans>Default sync option</Trans>
         <select
           name=""
           className="lang-setting-dropdown"

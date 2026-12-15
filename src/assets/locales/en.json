@@ -450,7 +450,7 @@
   "Invalid voice list JSON": "Enter a non-empty JSON array containing valid voice configurations",
   "Add new plugin": "Add new plugin",
   "Pot is running": "Pot is running",
-  "Set default sync option": "Set default sync option",
+  "Default sync option": "Default sync option",
   "Get device identifier": "Get device identifier",
   "Sync failed": "Sync failed",
   "Failed to restore books from their original path, sync will continue": "Failed to restore books from their original path, sync will continue",

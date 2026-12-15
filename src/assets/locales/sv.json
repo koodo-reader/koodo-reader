@@ -319,7 +319,7 @@
   "Reset": "Återställ",
   "Koodo Reader's web version are limited by the browser, for more powerful features, please download the desktop version.": "Webbläsaren begränsar vilka funktioner som är tillgängliga i webbversionen av Koodo Reader. Ladda ner skrivbordsversionen för att få tillgång till fler funktioner.",
   "Close": "Stäng",
-  "Set default sync option": "Välj standardkälla för synkronisering",
+  "Default sync option": "Standardkälla för synkronisering",
   "Get device identifier": "Hämta enhetsidentifierare",
   "Sync failed": "Synkroniseringen misslyckades",
   "Previous page": "Föregående sida",

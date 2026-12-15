@@ -321,7 +321,7 @@
   "Removal failed, error code": "Odstranitev ni bila uspešna, koda napake",
   "Binding successful": "Povezovanje je bilo uspešno",
   "Adding": "Dodajam",
-  "Set default sync option": "Nastavi privzeto možnost sinhronizacije",
+  "Default sync option": "Privzeta možnost sinhronizacije",
   "Get device identifier": "Pridobi identifikator naprave",
   "Sync failed": "Napaka pri sinhronizaciji",
   "Previous page": "Prejšnja stran",

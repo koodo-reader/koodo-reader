@@ -321,7 +321,7 @@
   "Plugin verification failed": "የፕላጊን ማረጋገጫ አልተሳካም",
   "Add new plugin": "አዲስ ፕላጊን ጨምር",
   "Pot is running": "Pot በሚሰራ ላይ ነው",
-  "Set default sync option": "ነባሪ የማመሳሰል አማራጭ ያቀናብሩ",
+  "Default sync option": "ነባሪ የማመሳሰል አማራጭ",
   "Get device identifier": "የመሣሪያ መለያ ያግኙ",
   "Sync failed": "ማመሳሰል አልተሳካም",
   "Previous page": "የቀደምት ገጽ",

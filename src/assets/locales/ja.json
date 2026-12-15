@@ -319,7 +319,7 @@
   "Reset successful": "リセットに成功しました",
   "Reset": "リセット",
   "Close": "閉じる",
-  "Set default sync option": "既定の同期オプションを設定",
+  "Default sync option": "既定の同期オプション",
   "Get device identifier": "デバイス識別子を取得",
   "Sync failed": "同期に失敗しました",
   "Previous page": "前のページ",

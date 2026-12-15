@@ -319,7 +319,7 @@
   "Reset successful": "초기화 성공",
   "Reset": "초기화",
   "Close": "닫기",
-  "Set default sync option": "기본 동기화 옵션 설정",
+  "Default sync option": "기본 동기화 옵션",
   "Get device identifier": "장치 식별자 가져오기",
   "Sync failed": "동기화 실패",
   "Previous page": "이전 페이지",

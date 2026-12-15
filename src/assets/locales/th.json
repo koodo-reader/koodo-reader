@@ -319,7 +319,7 @@
   "Reset successful": "รีเซ็ตสำเร็จ",
   "Reset": "รีเซ็ต",
   "Close": "ปิด",
-  "Set default sync option": "ตั้งค่าตัวเลือกการซิงค์เริ่มต้น",
+  "Default sync option": "ตัวเลือกการซิงค์เริ่มต้น",
   "Get device identifier": "รับตัวระบุอุปกรณ์",
   "Sync failed": "ซิงค์ล้มเหลว",
   "Previous page": "หน้าก่อนหน้า",

@@ -319,7 +319,7 @@
   "Reset successful": "تمت إعادة الضبط بنجاح",
   "Reset": "إعادة ضبط",
   "Close": "إغلاق",
-  "Set default sync option": "تعيين خيار المزامنة الافتراضي",
+  "Default sync option": "خيار المزامنة الافتراضي",
   "Get device identifier": "الحصول على مُعرّف الجهاز",
   "Sync failed": "فشلت المزامنة",
   "Previous page": "الصفحة السابقة",
