@@ -424,7 +424,7 @@ const ReaderTopToolbar = (props: ReaderTopToolbarProps) => {
             </div>
           )}
 
-          {currentBook.format === "PDF" && readerMode === "scroll" && (
+          {currentBook.format === "PDF" && (
             <div
               className="reader-setting-icon-container"
               {...props.handleDialogButtonHover(
