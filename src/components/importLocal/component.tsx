@@ -62,7 +62,6 @@ const supportedFormatsAccept = supportedFormats.reduce<
   return obj;
 }, {});
 declare var window: any;
-let clickFilePath = "";
 const escapeHtml = (text: string) =>
   text
     .replace(/&/g, "&amp;")
@@ -217,7 +216,6 @@ const ImportLocal = (props: ImportLocalProps) => {
     };
   }, []);
   const handleFilePath = async (filePath: string) => {
-    clickFilePath = filePath;
     const fileName = window.electronAPI.path.basename(filePath);
     const stat = window.electronAPI.fs.statSync(filePath);
     const tempFile = new File([], fileName);
@@ -414,6 +412,7 @@ const ImportLocal = (props: ImportLocalProps) => {
           t("Import failed") + ": " + file.name + " - " + errorMessage,
           { duration: 4000 }
         );
+        setState({ isOpenFile: false });
         return resolve();
       }
       if (!md5) {
@@ -421,6 +420,7 @@ const ImportLocal = (props: ImportLocalProps) => {
         toast.error(t("Import failed") + ": " + file.name, {
           duration: 4000,
         });
+        setState({ isOpenFile: false });
         return resolve();
       } else {
         try {
@@ -469,20 +469,12 @@ const ImportLocal = (props: ImportLocalProps) => {
         return resolve();
       }
       if (!isRepeat) {
-        // Pick the first candidate path that actually exists on disk.
-        // There are two candidates:
-        // 1. file.path - real disk path for drag & drop / dialog import,
-        //    but a virtual cloud path for cloud import;
-        // 2. clickFilePath - path captured when opening a book by click.
+        // file.path is a real disk path for drag & drop / dialog import and
+        // open-file requests, but may also be a virtual cloud path or a URL.
+        // Only read from disk when the path actually exists.
         const fs = isElectron ? window.electronAPI.fs : null;
-        const candidates = [file.path, clickFilePath];
-        let sourcePath = "";
-        for (const candidate of candidates) {
-          if (isElectron && candidate && fs.existsSync(candidate)) {
-            sourcePath = candidate;
-            break;
-          }
-        }
+        const sourcePath =
+          isElectron && file.path && fs.existsSync(file.path) ? file.path : "";
         // Path only used for the database record, never for file IO.
         // Keeps the original path (or URL) when it can't be verified on disk,
         // falling back to the original file name, so book.path is never empty.
@@ -870,8 +862,6 @@ const ImportLocal = (props: ImportLocalProps) => {
       });
       return null;
     }
-
-    clickFilePath = "";
 
     // get metadata failed
     if (!result || !result.key) {
