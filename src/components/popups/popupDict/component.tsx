@@ -85,7 +85,7 @@ const PopupDict = (props: PopupDictProps) => {
     dictText: t("Please wait"),
     word: "",
     prototype: "",
-    dictService: ConfigService.getReaderConfig("dictService"),
+    dictService: ConfigService.getReaderConfig("dictService") || "",
     dictTarget: ConfigService.getReaderConfig("dictTarget") || "",
     isAddNew: false,
     isLookingUp: true,
