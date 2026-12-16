@@ -37,6 +37,7 @@ declare var ClipboardItem: any;
 
 const NAV_LOCK_MS = 100;
 const WHEEL_NAV_INTERVAL_MS = 240;
+const ZOOM_FACTOR = 1.25;
 
 const findImageIndex = (href: string, list: string[]) => {
   if (!href || !list.length) return 0;
@@ -68,6 +69,7 @@ const ImageViewer = (props: ImageViewerProps) => {
   const previewRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const thumbnailStripRef = useRef<HTMLDivElement>(null);
+  const baseWidthRef = useRef(0);
 
   const showAt = useCallback((index: number, list?: string[]) => {
     const targetList = list ?? stateRef.current.imageList;
@@ -75,11 +77,11 @@ const ImageViewer = (props: ImageViewerProps) => {
     const image = imageRef.current;
     if (!image) return;
 
-    // 先恢复默认宽度约束，避免换图时 img 以原始尺寸闪现
-    image.style.width = "60vw";
+    image.style.visibility = "hidden";
     image.style.removeProperty("margin-top");
     image.style.removeProperty("transform");
     image.style.removeProperty("height");
+    image.style.removeProperty("width");
 
     if (previewRef.current) {
       previewRef.current.scrollTop = 0;
@@ -90,6 +92,17 @@ const ImageViewer = (props: ImageViewerProps) => {
     const loader = new Image();
     loader.onload = () => {
       const horizontal = loader.naturalWidth / loader.naturalHeight > 1;
+      const content = image.parentElement;
+      const paddingBottom = content
+        ? parseFloat(getComputedStyle(content).paddingBottom) || 0
+        : 0;
+      const scale = Math.min(
+        1,
+        window.innerWidth / loader.naturalWidth,
+        Math.max(window.innerHeight - paddingBottom, 1) / loader.naturalHeight
+      );
+      const baseWidth = Math.max(1, Math.round(loader.naturalWidth * scale));
+      baseWidthRef.current = baseWidth;
       setState((prev) => ({
         ...prev,
         imageList: targetList,
@@ -98,7 +111,8 @@ const ImageViewer = (props: ImageViewerProps) => {
         zoomIndex: 0,
         rotateIndex: 0,
       }));
-      image.style.width = "60vw";
+      image.style.width = `${baseWidth}px`;
+      image.style.visibility = "";
     };
     loader.src = url;
     image.src = url;
@@ -153,7 +167,9 @@ const ImageViewer = (props: ImageViewerProps) => {
       image.style.removeProperty("transform");
       image.style.removeProperty("width");
       image.style.removeProperty("height");
+      image.style.removeProperty("visibility");
     }
+    baseWidthRef.current = 0;
     setState((prev) => ({
       ...prev,
       isShowImage: false,
@@ -332,12 +348,18 @@ const ImageViewer = (props: ImageViewerProps) => {
 
   const zoomImage = useCallback((step: number) => {
     const image: any = imageRef.current;
-    if (!image) return;
+    const baseWidth = baseWidthRef.current;
+    if (!image || !baseWidth) return;
+    const currentWidth = image.offsetWidth || baseWidth;
+    const nextWidth = Math.round(
+      currentWidth * (step > 0 ? ZOOM_FACTOR : 1 / ZOOM_FACTOR)
+    );
+    const minWidth = Math.min(baseWidth, window.innerWidth / 10);
+    if (step < 0 && nextWidth < minWidth) return;
+    if (step > 0 && nextWidth > window.innerWidth * 2) return;
     const nextZoomIndex = stateRef.current.zoomIndex + step;
-    const nextWidth = 60 + nextZoomIndex * 10;
-    if (nextWidth < 10 || nextWidth > 200) return;
     setState((prev) => ({ ...prev, zoomIndex: nextZoomIndex }));
-    image.style.width = `${nextWidth}vw`;
+    image.style.width = `${nextWidth}px`;
   }, []);
 
   const handleZoomIn = () => zoomImage(1);
@@ -469,12 +491,7 @@ const ImageViewer = (props: ImageViewerProps) => {
         </>
       )}
       <div className="image-content">
-        <img
-          ref={imageRef}
-          alt={imageName}
-          className="image"
-          style={{ width: "60vw" }}
-        />
+        <img ref={imageRef} alt={imageName} className="image" />
       </div>
       <div className="image-operation-container">
         <div
