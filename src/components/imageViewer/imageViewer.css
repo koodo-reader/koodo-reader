@@ -31,7 +31,7 @@
 .image-operation-container {
   position: fixed;
   right: 20px;
-  top: 50%;
+  top: calc(50% - 44px);
   transform: translateY(-50%);
   display: flex;
   flex-direction: column;
