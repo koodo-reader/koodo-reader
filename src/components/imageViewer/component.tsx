@@ -423,6 +423,7 @@ const ImageViewer = (props: ImageViewerProps) => {
                   }
                   src={url}
                   alt=""
+                  loading="lazy"
                   onClick={(e) => {
                     e.stopPropagation();
                     showAt(index);
@@ -441,58 +442,70 @@ const ImageViewer = (props: ImageViewerProps) => {
           style={{ width: "60vw" }}
         />
       </div>
-      <div
-        className={
-          state.isShowOperation
-            ? "image-operation"
-            : "image-operation image-operation-hide"
-        }
-      >
-        <span
-          className="icon-zoom-in zoom-in-icon"
-          onClick={() => {
-            handleZoomIn();
-          }}
-        ></span>
-        <span
-          className="icon-zoom-out zoom-out-icon"
-          onClick={() => {
-            handleZoomOut();
-          }}
-        ></span>
-        <span
-          className="icon-save save-icon"
-          onClick={() => {
-            handleSave();
-          }}
-        ></span>
-        <span
-          className="icon-copy-line save-icon"
-          onClick={() => {
-            handleCopy();
-          }}
-        ></span>
-        <span
-          className="icon-clockwise clockwise-icon"
-          onClick={() => {
-            handleClock();
-          }}
-        ></span>
-        <span
-          className="icon-counterclockwise counterclockwise-icon"
-          onClick={() => {
-            handleCounterClock();
-          }}
-        ></span>
-        <span
-          className="icon-dropdown image-operation-toggle"
-          title={t("Collapse")}
-          style={{ fontSize: "13px" }}
+      <div className="image-operation-container">
+        <div
+          className="image-close"
+          title={t("Close")}
           onClick={(e) => {
             e.stopPropagation();
-            setState((prev) => ({ ...prev, isShowOperation: false }));
+            hideImage(e);
           }}
-        />
+        >
+          <span className="icon-close" />
+        </div>
+        <div
+          className={
+            state.isShowOperation
+              ? "image-operation"
+              : "image-operation image-operation-hide"
+          }
+        >
+          <span
+            className="icon-zoom-in zoom-in-icon"
+            onClick={() => {
+              handleZoomIn();
+            }}
+          ></span>
+          <span
+            className="icon-zoom-out zoom-out-icon"
+            onClick={() => {
+              handleZoomOut();
+            }}
+          ></span>
+          <span
+            className="icon-save save-icon"
+            onClick={() => {
+              handleSave();
+            }}
+          ></span>
+          <span
+            className="icon-copy-line save-icon"
+            onClick={() => {
+              handleCopy();
+            }}
+          ></span>
+          <span
+            className="icon-clockwise clockwise-icon"
+            onClick={() => {
+              handleClock();
+            }}
+          ></span>
+          <span
+            className="icon-counterclockwise counterclockwise-icon"
+            onClick={() => {
+              handleCounterClock();
+            }}
+          ></span>
+          <span
+            className="icon-dropdown image-operation-toggle"
+            title={t("Collapse")}
+            style={{ fontSize: "13px" }}
+            onClick={(e) => {
+              e.stopPropagation();
+              setState((prev) => ({ ...prev, isShowOperation: false }));
+            }}
+          />
+        </div>
       </div>
       <div
         className={
