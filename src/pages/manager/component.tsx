@@ -63,7 +63,9 @@ const Manager = () => {
   );
   const isShowNew = useAppStore((s) => s.manager.isShowNew);
   const isShowSupport = useAppStore((s) => s.manager.isShowSupport);
+  const isSelectBook = useAppStore((s) => s.manager.isSelectBook);
   const isOpenDeleteDialog = useAppStore((s) => s.book.isOpenDeleteDialog);
+  const isOpenActionDialog = useAppStore((s) => s.book.isOpenActionDialog);
   const isOpenDissolveDialog = useAppStore(
     (s) => s.book.isOpenDissolveDialog
   );
@@ -103,6 +105,8 @@ const Manager = () => {
   const handleDeleteDialog = useAppStore((s) => s.handleDeleteDialog);
   const handleDissolveDialog = useAppStore((s) => s.handleDissolveDialog);
   const handleAddDialog = useAppStore((s) => s.handleAddDialog);
+  const handleSelectBook = useAppStore((s) => s.handleSelectBook);
+  const handleSelectedBooks = useAppStore((s) => s.handleSelectedBooks);
   const handleDetailDialog = useAppStore((s) => s.handleDetailDialog);
   const handleLoadingDialog = useAppStore((s) => s.handleLoadingDialog);
   const handleNewDialog = useAppStore((s) => s.handleNewDialog);
@@ -211,6 +215,50 @@ const Manager = () => {
     prevBooksRef.current = books;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [books]);
+
+  const isOverlayVisible =
+    isSettingOpen ||
+    isOpenImportDialog ||
+    isOpenOPDSDialog ||
+    isOpenAutoImportDialog ||
+    isOpenSortShelfDialog ||
+    isShowNew ||
+    isShowSupport ||
+    isOpenDeleteDialog ||
+    isOpenDissolveDialog ||
+    isOpenEditDialog ||
+    isOpenLocalFileDialog ||
+    isDetailDialog ||
+    isShowPopupNote ||
+    isOpenAddDialog ||
+    isOpenCollectionDialog ||
+    isOpenCollectionDetailDialog ||
+    isOpenAddCollectionDialog ||
+    isShowLoading ||
+    state.isDrag;
+
+  useEffect(() => {
+    if (!isSelectBook || isOverlayVisible || isOpenActionDialog) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key !== "Escape" ||
+        event.isComposing ||
+        event.defaultPrevented
+      ) {
+        return;
+      }
+      handleSelectBook(false);
+      handleSelectedBooks([]);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [
+    isSelectBook,
+    isOverlayVisible,
+    isOpenActionDialog,
+    handleSelectBook,
+    handleSelectedBooks,
+  ]);
 
   const PopupProps = {
     chapterDocIndex: 0,
@@ -380,25 +428,7 @@ const Manager = () => {
           handleDrag(false);
         }}
         style={
-          isSettingOpen ||
-          isOpenImportDialog ||
-          isOpenOPDSDialog ||
-          isOpenAutoImportDialog ||
-          isOpenSortShelfDialog ||
-          isShowNew ||
-          isShowSupport ||
-          isOpenDeleteDialog ||
-          isOpenDissolveDialog ||
-          isOpenEditDialog ||
-          isOpenLocalFileDialog ||
-          isDetailDialog ||
-          isShowPopupNote ||
-          isOpenAddDialog ||
-          isOpenCollectionDialog ||
-          isOpenCollectionDetailDialog ||
-          isOpenAddCollectionDialog ||
-          isShowLoading ||
-          state.isDrag
+          isOverlayVisible
             ? {}
             : {
                 display: "none",
