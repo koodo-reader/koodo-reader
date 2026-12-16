@@ -36,6 +36,7 @@ declare var window: any;
 declare var ClipboardItem: any;
 
 const NAV_LOCK_MS = 100;
+const WHEEL_NAV_INTERVAL_MS = 240;
 
 const findImageIndex = (href: string, list: string[]) => {
   if (!href || !list.length) return 0;
@@ -408,15 +409,30 @@ const ImageViewer = (props: ImageViewerProps) => {
         zoomImage(-1);
       }
     }, 60);
+    let lastWheelNavAt = 0;
     const handleWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey || !stateRef.current.isShowImage) return;
+      if (!stateRef.current.isShowImage) return;
+      if (event.ctrlKey) {
+        event.preventDefault();
+        event.stopPropagation();
+        zoomByWheel(event.deltaY);
+        return;
+      }
+      if (event.deltaY === 0) return;
+      const hasScrollbar =
+        preview.scrollHeight > preview.clientHeight ||
+        preview.scrollWidth > preview.clientWidth;
+      if (hasScrollbar) return;
       event.preventDefault();
       event.stopPropagation();
-      zoomByWheel(event.deltaY);
+      const now = Date.now();
+      if (now - lastWheelNavAt < WHEEL_NAV_INTERVAL_MS) return;
+      lastWheelNavAt = now;
+      shiftImage(event.deltaY > 0 ? 1 : -1);
     };
     preview.addEventListener("wheel", handleWheel, { passive: false });
     return () => preview.removeEventListener("wheel", handleWheel);
-  }, [zoomImage]);
+  }, [zoomImage, shiftImage]);
 
   const { isShowImage, imageName } = state;
   return (
