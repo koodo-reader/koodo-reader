@@ -72,7 +72,7 @@ const escapeHtml = (text: string) =>
 const PopupDict = (props: PopupDictProps) => {
   const originalText = useAppStore((s) => s.reader.originalText);
   const originalSentence = useAppStore((s) => s.reader.originalSentence);
-  const plugins = useAppStore((s) => s.manager.plugins);
+  const plugins = useAppStore((s) => s.manager.plugins) || [];
   const isAuthed = useAppStore((s) => s.manager.isAuthed);
   const currentBook = useAppStore((s) => s.book.currentBook);
   const handleOpenMenu = useAppStore((s) => s.handleOpenMenu);

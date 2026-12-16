@@ -65,7 +65,7 @@ export interface SettingInfoState {
 declare var window: any;
 
 const SyncSetting = () => {
-  const books = useAppStore((s) => s.manager.books);
+  const books = useAppStore((s) => s.manager.books) || [];
   const isAuthed = useAppStore((s) => s.manager.isAuthed);
   const settingDrive = useAppStore((s) => s.manager.settingDrive);
   const dataSourceList = useAppStore((s) => s.backupPage.dataSourceList);

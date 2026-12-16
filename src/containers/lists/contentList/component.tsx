@@ -270,7 +270,8 @@ const ContentList = () => {
     }
     if (
       currentChapterIndex !== prevProps.currentChapterIndex &&
-      prevProps.htmlBook
+      prevProps.htmlBook &&
+      htmlBook
     ) {
       let chapter = _.find(htmlBook.flattenChapters, {
         label: currentChapter,

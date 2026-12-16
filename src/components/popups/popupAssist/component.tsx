@@ -56,7 +56,7 @@ const PopupAssist = (props: PopupAssistProps) => {
   const originalText = useAppStore((s) => s.reader.originalText);
   const quoteText = useAppStore((s) => s.reader.quoteText);
   const htmlBook = useAppStore((s) => s.reader.htmlBook);
-  const plugins = useAppStore((s) => s.manager.plugins);
+  const plugins = useAppStore((s) => s.manager.plugins) || [];
   const isAuthed = useAppStore((s) => s.manager.isAuthed);
   const userInfo = useAppStore((s) => s.manager.userInfo);
   const handleOpenMenu = useAppStore((s) => s.handleOpenMenu);

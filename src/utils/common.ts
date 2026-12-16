@@ -1049,8 +1049,9 @@ export const preCacheAllBooks = async (bookList: Book[]) => {
         isDarkMode: "no",
         isMobile: "no",
         password: getPdfPassword(selectedBook),
-        isScannedPDF:
-          selectedBook.description.indexOf("scanned") > -1 ? "yes" : "no",
+        isScannedPDF: selectedBook?.description?.includes("scanned")
+          ? "yes"
+          : "no",
         isKeepPDFBackground: "no",
         pageGap: ConfigService.getReaderConfig("pageGap"),
       },
@@ -2185,7 +2186,7 @@ export const langToName = (lang: string) => {
   if (!languageENMap["languages"][langCode]) {
     return lang;
   }
-  if (ConfigService.getReaderConfig("lang").startsWith("zh")) {
+  if ((ConfigService.getReaderConfig("lang") || "").startsWith("zh")) {
     return (
       languageCNMap["languages"][langCode] +
       (regionCode && languageCNMap["territories"][regionCode]
@@ -2314,13 +2315,12 @@ export const TEXT_COLORS = [
   "#2C2C2C",
 ];
 export const getDefaultOcrEngine = (currentBook: any) => {
+  const isScanned = !!currentBook?.description?.includes("scanned");
   const engine = ConfigService.getReaderConfig(
-    currentBook.description.indexOf("scanned") > -1
-      ? "scannedOcrEngine"
-      : "textOcrEngine"
+    isScanned ? "scannedOcrEngine" : "textOcrEngine"
   );
   if (engine) return engine;
-  if (currentBook.description.indexOf("scanned") > -1) {
+  if (isScanned) {
     return "paddle";
   } else {
     return "system-ocr";
@@ -2399,7 +2399,7 @@ export const getDefaultOcrLang = (
       return "";
     }
     const lang = ConfigService.getReaderConfig(
-      currentBook.description.indexOf("scanned") > -1
+      currentBook?.description?.includes("scanned")
         ? "scannedOcrLang"
         : "textOcrLang"
     );
@@ -2409,7 +2409,7 @@ export const getDefaultOcrLang = (
     return "";
   }
   const lang = ConfigService.getReaderConfig(
-    currentBook.description.indexOf("scanned") > -1
+    currentBook?.description?.includes("scanned")
       ? "scannedOcrLang"
       : "textOcrLang"
   );
@@ -2679,7 +2679,7 @@ export const isReadingAidMode = (format: string, bookKey: string) => {
   );
 };
 export const getOfficialDictLang = () => {
-  const lang = ConfigService.getReaderConfig("lang");
+  const lang = ConfigService.getReaderConfig("lang") || "";
   if (lang.startsWith("zh")) {
     return "chs";
   } else if (lang.startsWith("ja")) {
@@ -2798,6 +2798,9 @@ export const isStartFromEvenSupported = (book: Book) => {
 };
 // PDF（原始版式）、漫画（CB 系列）、PPTX/PPT、XPS、OXPS、DjVu、OFD 共用多 iframe 分页结构
 export const isPaginatedBook = (book: Book) => {
+  if (!book || !book.format) {
+    return false;
+  }
   return (
     isReadingRawPDF(book) ||
     book.format.startsWith("CB") ||

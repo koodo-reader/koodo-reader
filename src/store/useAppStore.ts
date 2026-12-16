@@ -36,6 +36,16 @@ import toast from "react-hot-toast";
 const collectionUtil = new CollectionUtil(ConfigService);
 const highlightUtil = new HighlightUtil(ConfigService);
 
+const parseSortCode = (value: string | undefined) => {
+  try {
+    const parsed = JSON.parse(value || '{"sort":1,"order":2}');
+    if (parsed && typeof parsed === "object") return parsed;
+  } catch (error) {
+    console.error("Invalid sort config", error);
+  }
+  return { sort: 1, order: 2 };
+};
+
 // NaturalVoiceSAPIAdapter 的音色列表是动态的：每次加载插件时向主进程取一次。
 // 主进程按应用生命周期缓存 PowerShell 枚举结果，重启应用后自动重新枚举。
 const fetchDynamicVoiceList = async (
@@ -405,9 +415,9 @@ export const useAppStore = create<AppState>()((set, get) => {
     handleSearchResults: (searchResults: number[]) =>
       setManager({ searchResults }),
     handleFetchBooks: async () => {
-      let bookSortCodeStr =
-        ConfigService.getReaderConfig("bookSortCode") || '{"sort":1,"order":2}';
-      let bookSortCode = JSON.parse(bookSortCodeStr);
+      let bookSortCode = parseSortCode(
+        ConfigService.getReaderConfig("bookSortCode")
+      );
       let sortField = "key";
       switch (bookSortCode.sort) {
         case 1:
@@ -881,18 +891,14 @@ export const useAppStore = create<AppState>()((set, get) => {
       }
     },
     handleFetchBookSortCode: () => {
-      let bookSortCode = JSON.parse(
-        ConfigService.getReaderConfig("bookSortCode") ||
-          '{"sort": 1, "order": 2}'
+      get().handleBookSortCode(
+        parseSortCode(ConfigService.getReaderConfig("bookSortCode"))
       );
-      get().handleBookSortCode(bookSortCode);
     },
     handleFetchNoteSortCode: () => {
-      let noteSortCode = JSON.parse(
-        ConfigService.getReaderConfig("noteSortCode") ||
-          '{"sort": 1, "order": 2}'
+      get().handleNoteSortCode(
+        parseSortCode(ConfigService.getReaderConfig("noteSortCode"))
       );
-      get().handleNoteSortCode(noteSortCode);
     },
     handleFetchViewMode: () => {
       let viewMode = ConfigService.getReaderConfig("viewMode") || "card";
@@ -981,9 +987,9 @@ export const useAppStore = create<AppState>()((set, get) => {
     handleTextOrientation: (textOrientation: string) =>
       setReader({ textOrientation }),
     handleFetchNotes: async () => {
-      let noteSortCodeStr =
-        ConfigService.getReaderConfig("noteSortCode") || '{"sort":1,"order":2}';
-      let noteSortCode = JSON.parse(noteSortCodeStr);
+      let noteSortCode = parseSortCode(
+        ConfigService.getReaderConfig("noteSortCode")
+      );
       let sortField = noteSortCode.sort === 1 ? "key" : "percentage";
       let sortOrder = noteSortCode.order === 1 ? "ASC" : "DESC";
 

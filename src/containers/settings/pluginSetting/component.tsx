@@ -62,7 +62,7 @@ const getPluginTypeIcon = (type: string) =>
   pluginTypeIcons[type] ?? "ai-assist";
 
 const SettingDialog = () => {
-  const plugins = useAppStore((s) => s.manager.plugins);
+  const plugins = useAppStore((s) => s.manager.plugins) || [];
   const handleFetchPlugins = useAppStore((s) => s.handleFetchPlugins);
   const pluginSettingTab = useAppStore((s) => s.manager.pluginSettingTab);
   const handlePluginSettingTab = useAppStore((s) => s.handlePluginSettingTab);

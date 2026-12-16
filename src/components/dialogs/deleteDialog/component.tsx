@@ -197,7 +197,7 @@ const DeleteDialog = (props: DeleteDialogProps) => {
         keyArr[i],
         "books"
       );
-      let format = deletedBook?.format.toLowerCase();
+      let format = deletedBook?.format?.toLowerCase();
       // 单本书失败不能中断整批，否则剩下的书会一直留在回收站和书架里
       try {
         await deleteBook(keyArr[i], format || "epub");
@@ -218,7 +218,7 @@ const DeleteDialog = (props: DeleteDialogProps) => {
       id: "delete-books",
     });
     const deletedBook = await DatabaseService.getRecord(key, "books");
-    let format = deletedBook?.format.toLowerCase();
+    let format = deletedBook?.format?.toLowerCase();
     await deleteBook(key, format || "epub");
     await handleFetchBooks();
     if (useAppStore.getState().manager.books.length === 0) {
