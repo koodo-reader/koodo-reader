@@ -387,11 +387,10 @@ const createSandboxRunner = async (
         return () => window.removeEventListener("message", listener);
       },
       onLog: (text) => {
-        console.log(`[${plugin.key}] ${text}`);
+        console.info(`[${plugin.key}] ${text}`);
       },
       onTimeout: destroy,
-      callTimeout:
-        plugin.type === "ocr" ? SANDBOX_OCR_CALL_TIMEOUT : undefined,
+      callTimeout: plugin.type === "ocr" ? SANDBOX_OCR_CALL_TIMEOUT : undefined,
     });
 
     await channel.start({
