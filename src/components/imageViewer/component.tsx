@@ -12,6 +12,7 @@ import {
 } from "../../utils/reader/shortcutUtil";
 import toast from "react-hot-toast";
 import { useAppStore } from "../../store/useAppStore";
+import { throttle } from "../../utils/common";
 
 export interface ImageViewerProps {
   rendition: any;
@@ -328,23 +329,19 @@ const ImageViewer = (props: ImageViewerProps) => {
     });
   }, [state.currentIndex, state.isShowImage]);
 
-  const handleZoomIn = () => {
+  const zoomImage = useCallback((step: number) => {
     const image: any = imageRef.current;
     if (!image) return;
-    if (image.style.width === "200vw") return;
-    const nextZoomIndex = stateRef.current.zoomIndex + 1;
+    const nextZoomIndex = stateRef.current.zoomIndex + step;
+    const nextWidth = 60 + nextZoomIndex * 10;
+    if (nextWidth < 10 || nextWidth > 200) return;
     setState((prev) => ({ ...prev, zoomIndex: nextZoomIndex }));
-    image.style.width = `${60 + nextZoomIndex * 10}vw`;
-  };
+    image.style.width = `${nextWidth}vw`;
+  }, []);
 
-  const handleZoomOut = () => {
-    const image: any = imageRef.current;
-    if (!image) return;
-    if (image.style.width === "10vw") return;
-    const nextZoomIndex = stateRef.current.zoomIndex - 1;
-    setState((prev) => ({ ...prev, zoomIndex: nextZoomIndex }));
-    image.style.width = `${60 + nextZoomIndex * 10}vw`;
-  };
+  const handleZoomIn = () => zoomImage(1);
+
+  const handleZoomOut = () => zoomImage(-1);
 
   const handleSave = async () => {
     const image: any = imageRef.current;
@@ -399,6 +396,27 @@ const ImageViewer = (props: ImageViewerProps) => {
     setState((prev) => ({ ...prev, rotateIndex: nextRotateIndex }));
     image.style.transform = `rotate(${nextRotateIndex * 90}deg)`;
   };
+
+  useEffect(() => {
+    const preview = previewRef.current;
+    if (!preview) return;
+    const zoomByWheel = throttle((deltaY: number) => {
+      if (!stateRef.current.isShowImage) return;
+      if (deltaY < 0) {
+        zoomImage(1);
+      } else if (deltaY > 0) {
+        zoomImage(-1);
+      }
+    }, 60);
+    const handleWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey || !stateRef.current.isShowImage) return;
+      event.preventDefault();
+      event.stopPropagation();
+      zoomByWheel(event.deltaY);
+    };
+    preview.addEventListener("wheel", handleWheel, { passive: false });
+    return () => preview.removeEventListener("wheel", handleWheel);
+  }, [zoomImage]);
 
   const { isShowImage, imageName } = state;
   return (
