@@ -12,6 +12,7 @@ import {
 } from "../../utils/reader/shortcutUtil";
 import toast from "react-hot-toast";
 import { useAppStore } from "../../store/useAppStore";
+import { throttle } from "../../utils/common";
 
 export interface ImageViewerProps {
   rendition: any;
@@ -35,6 +36,8 @@ declare var window: any;
 declare var ClipboardItem: any;
 
 const NAV_LOCK_MS = 100;
+const WHEEL_NAV_INTERVAL_MS = 240;
+const ZOOM_FACTOR = 1.25;
 
 const findImageIndex = (href: string, list: string[]) => {
   if (!href || !list.length) return 0;
@@ -66,6 +69,7 @@ const ImageViewer = (props: ImageViewerProps) => {
   const previewRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const thumbnailStripRef = useRef<HTMLDivElement>(null);
+  const baseWidthRef = useRef(0);
 
   const showAt = useCallback((index: number, list?: string[]) => {
     const targetList = list ?? stateRef.current.imageList;
@@ -73,11 +77,11 @@ const ImageViewer = (props: ImageViewerProps) => {
     const image = imageRef.current;
     if (!image) return;
 
-    // 先恢复默认宽度约束，避免换图时 img 以原始尺寸闪现
-    image.style.width = "60vw";
+    image.style.visibility = "hidden";
     image.style.removeProperty("margin-top");
     image.style.removeProperty("transform");
     image.style.removeProperty("height");
+    image.style.removeProperty("width");
 
     if (previewRef.current) {
       previewRef.current.scrollTop = 0;
@@ -88,6 +92,17 @@ const ImageViewer = (props: ImageViewerProps) => {
     const loader = new Image();
     loader.onload = () => {
       const horizontal = loader.naturalWidth / loader.naturalHeight > 1;
+      const content = image.parentElement;
+      const paddingBottom = content
+        ? parseFloat(getComputedStyle(content).paddingBottom) || 0
+        : 0;
+      const scale = Math.min(
+        1,
+        window.innerWidth / loader.naturalWidth,
+        Math.max(window.innerHeight - paddingBottom, 1) / loader.naturalHeight
+      );
+      const baseWidth = Math.max(1, Math.round(loader.naturalWidth * scale));
+      baseWidthRef.current = baseWidth;
       setState((prev) => ({
         ...prev,
         imageList: targetList,
@@ -96,7 +111,8 @@ const ImageViewer = (props: ImageViewerProps) => {
         zoomIndex: 0,
         rotateIndex: 0,
       }));
-      image.style.width = "60vw";
+      image.style.width = `${baseWidth}px`;
+      image.style.visibility = "";
     };
     loader.src = url;
     image.src = url;
@@ -151,7 +167,9 @@ const ImageViewer = (props: ImageViewerProps) => {
       image.style.removeProperty("transform");
       image.style.removeProperty("width");
       image.style.removeProperty("height");
+      image.style.removeProperty("visibility");
     }
+    baseWidthRef.current = 0;
     setState((prev) => ({
       ...prev,
       isShowImage: false,
@@ -328,23 +346,25 @@ const ImageViewer = (props: ImageViewerProps) => {
     });
   }, [state.currentIndex, state.isShowImage]);
 
-  const handleZoomIn = () => {
+  const zoomImage = useCallback((step: number) => {
     const image: any = imageRef.current;
-    if (!image) return;
-    if (image.style.width === "200vw") return;
-    const nextZoomIndex = stateRef.current.zoomIndex + 1;
+    const baseWidth = baseWidthRef.current;
+    if (!image || !baseWidth) return;
+    const currentWidth = image.offsetWidth || baseWidth;
+    const nextWidth = Math.round(
+      currentWidth * (step > 0 ? ZOOM_FACTOR : 1 / ZOOM_FACTOR)
+    );
+    const minWidth = Math.min(baseWidth, window.innerWidth / 10);
+    if (step < 0 && nextWidth < minWidth) return;
+    if (step > 0 && nextWidth > window.innerWidth * 2) return;
+    const nextZoomIndex = stateRef.current.zoomIndex + step;
     setState((prev) => ({ ...prev, zoomIndex: nextZoomIndex }));
-    image.style.width = `${60 + nextZoomIndex * 10}vw`;
-  };
+    image.style.width = `${nextWidth}px`;
+  }, []);
 
-  const handleZoomOut = () => {
-    const image: any = imageRef.current;
-    if (!image) return;
-    if (image.style.width === "10vw") return;
-    const nextZoomIndex = stateRef.current.zoomIndex - 1;
-    setState((prev) => ({ ...prev, zoomIndex: nextZoomIndex }));
-    image.style.width = `${60 + nextZoomIndex * 10}vw`;
-  };
+  const handleZoomIn = () => zoomImage(1);
+
+  const handleZoomOut = () => zoomImage(-1);
 
   const handleSave = async () => {
     const image: any = imageRef.current;
@@ -400,6 +420,42 @@ const ImageViewer = (props: ImageViewerProps) => {
     image.style.transform = `rotate(${nextRotateIndex * 90}deg)`;
   };
 
+  useEffect(() => {
+    const preview = previewRef.current;
+    if (!preview) return;
+    const zoomByWheel = throttle((deltaY: number) => {
+      if (!stateRef.current.isShowImage) return;
+      if (deltaY < 0) {
+        zoomImage(1);
+      } else if (deltaY > 0) {
+        zoomImage(-1);
+      }
+    }, 60);
+    let lastWheelNavAt = 0;
+    const handleWheel = (event: WheelEvent) => {
+      if (!stateRef.current.isShowImage) return;
+      if (event.ctrlKey) {
+        event.preventDefault();
+        event.stopPropagation();
+        zoomByWheel(event.deltaY);
+        return;
+      }
+      if (event.deltaY === 0) return;
+      const hasScrollbar =
+        preview.scrollHeight > preview.clientHeight ||
+        preview.scrollWidth > preview.clientWidth;
+      if (hasScrollbar) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const now = Date.now();
+      if (now - lastWheelNavAt < WHEEL_NAV_INTERVAL_MS) return;
+      lastWheelNavAt = now;
+      shiftImage(event.deltaY > 0 ? 1 : -1);
+    };
+    preview.addEventListener("wheel", handleWheel, { passive: false });
+    return () => preview.removeEventListener("wheel", handleWheel);
+  }, [zoomImage, shiftImage]);
+
   const { isShowImage, imageName } = state;
   return (
     <div
@@ -423,6 +479,7 @@ const ImageViewer = (props: ImageViewerProps) => {
                   }
                   src={url}
                   alt=""
+                  loading="lazy"
                   onClick={(e) => {
                     e.stopPropagation();
                     showAt(index);
@@ -434,65 +491,72 @@ const ImageViewer = (props: ImageViewerProps) => {
         </>
       )}
       <div className="image-content">
-        <img
-          ref={imageRef}
-          alt={imageName}
-          className="image"
-          style={{ width: "60vw" }}
-        />
+        <img ref={imageRef} alt={imageName} className="image" />
       </div>
-      <div
-        className={
-          state.isShowOperation
-            ? "image-operation"
-            : "image-operation image-operation-hide"
-        }
-      >
-        <span
-          className="icon-zoom-in zoom-in-icon"
-          onClick={() => {
-            handleZoomIn();
-          }}
-        ></span>
-        <span
-          className="icon-zoom-out zoom-out-icon"
-          onClick={() => {
-            handleZoomOut();
-          }}
-        ></span>
-        <span
-          className="icon-save save-icon"
-          onClick={() => {
-            handleSave();
-          }}
-        ></span>
-        <span
-          className="icon-copy-line save-icon"
-          onClick={() => {
-            handleCopy();
-          }}
-        ></span>
-        <span
-          className="icon-clockwise clockwise-icon"
-          onClick={() => {
-            handleClock();
-          }}
-        ></span>
-        <span
-          className="icon-counterclockwise counterclockwise-icon"
-          onClick={() => {
-            handleCounterClock();
-          }}
-        ></span>
-        <span
-          className="icon-dropdown image-operation-toggle"
-          title={t("Collapse")}
-          style={{ fontSize: "13px" }}
+      <div className="image-operation-container">
+        <div
+          className="image-close"
+          title={t("Close")}
           onClick={(e) => {
             e.stopPropagation();
-            setState((prev) => ({ ...prev, isShowOperation: false }));
+            hideImage(e);
           }}
-        />
+        >
+          <span className="icon-close" />
+        </div>
+        <div
+          className={
+            state.isShowOperation
+              ? "image-operation"
+              : "image-operation image-operation-hide"
+          }
+        >
+          <span
+            className="icon-zoom-in zoom-in-icon"
+            onClick={() => {
+              handleZoomIn();
+            }}
+          ></span>
+          <span
+            className="icon-zoom-out zoom-out-icon"
+            onClick={() => {
+              handleZoomOut();
+            }}
+          ></span>
+          <span
+            className="icon-save save-icon"
+            onClick={() => {
+              handleSave();
+            }}
+          ></span>
+          <span
+            className="icon-copy-line save-icon"
+            onClick={() => {
+              handleCopy();
+            }}
+          ></span>
+          <span
+            className="icon-clockwise clockwise-icon"
+            onClick={() => {
+              handleClock();
+            }}
+          ></span>
+          <span
+            className="icon-counterclockwise counterclockwise-icon"
+            onClick={() => {
+              handleCounterClock();
+            }}
+          ></span>
+          <span
+            className="icon-dropdown image-operation-toggle"
+            title={t("Collapse")}
+            style={{ fontSize: "13px" }}
+            onClick={(e) => {
+              e.stopPropagation();
+              setState((prev) => ({ ...prev, isShowOperation: false }));
+            }}
+          />
+        </div>
       </div>
       <div
         className={
