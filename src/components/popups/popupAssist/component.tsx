@@ -510,8 +510,12 @@ const PopupAssist = (props: PopupAssistProps) => {
       );
       console.error(error);
       mergeState({
-        answer: t("Error happened"),
+        answer: "",
+        isWaiting: false,
       });
+    } finally {
+      stopUpdateInterval();
+      answerTextAccumulator.current = "";
     }
   };
   const handleChangeAiService = (aiService: string) => {
