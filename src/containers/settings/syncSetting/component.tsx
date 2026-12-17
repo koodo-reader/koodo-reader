@@ -224,6 +224,7 @@ const SyncSetting = () => {
         return;
       }
       SyncService.removeSyncUtil(settingDrive);
+      SyncService.removePickerUtil(settingDrive);
       removeCloudConfig(settingDrive);
       if (isElectron) {
         const ipcRenderer = window.electronAPI;
@@ -561,6 +562,7 @@ const SyncSetting = () => {
       await onSyncCallback(settingDrive, state.driveConfig.token);
     }
     SyncService.removeSyncUtil(settingDrive);
+    SyncService.removePickerUtil(settingDrive);
     removeCloudConfig(settingDrive);
     if (isElectron) {
       const ipcRenderer = window.electronAPI;
