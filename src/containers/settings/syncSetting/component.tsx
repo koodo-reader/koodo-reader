@@ -244,6 +244,11 @@ const SyncSetting = () => {
           resetKoodoSync();
         }
         handleFetchDefaultSyncOption();
+      } else if (
+        ConfigService.getItem("defaultSyncOption") === settingDrive &&
+        ConfigService.getReaderConfig("isEnableKoodoSync") === "yes"
+      ) {
+        resetKoodoSync();
       }
       handleFetchDataSourceList();
       handleSettingDrive("");
@@ -542,6 +547,7 @@ const SyncSetting = () => {
     if (!flag) {
       return;
     }
+    let isBound = false;
     if (
       settingDrive === "webdav" ||
       settingDrive === "docker" ||
@@ -555,11 +561,13 @@ const SyncSetting = () => {
       if (res.code === 200) {
         ConfigService.setListConfig(settingDrive, "dataSourceList");
         toast.success(i18n.t("Binding successful"), { id: "adding-sync-id" });
+        isBound = true;
       } else {
         toast.error(i18n.t("Binding failed"), { id: "adding-sync-id" });
       }
     } else {
-      await onSyncCallback(settingDrive, state.driveConfig.token);
+      let res = await onSyncCallback(settingDrive, state.driveConfig.token);
+      isBound = res?.code === 200;
     }
     SyncService.removeSyncUtil(settingDrive);
     SyncService.removePickerUtil(settingDrive);
@@ -580,6 +588,13 @@ const SyncSetting = () => {
         resetKoodoSync();
       }
       handleFetchDefaultSyncOption();
+    } else if (
+      isBound &&
+      isAuthed &&
+      ConfigService.getItem("defaultSyncOption") === settingDrive &&
+      ConfigService.getReaderConfig("isEnableKoodoSync") === "yes"
+    ) {
+      resetKoodoSync();
     }
     handleFetchDataSourceList();
     handleSettingDrive("");
