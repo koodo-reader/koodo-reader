@@ -338,6 +338,33 @@ describe("dictionary helper functions", () => {
     expect(bundles[0].mdd).toHaveLength(0);
     expect(orphans.map((file: any) => file.name)).toEqual(["demo2.mdd"]);
   });
+
+  it("pairs numbered mdd companions with the mdx", () => {
+    const { bundles, orphans } = _internal.groupBundlesByStem([
+      "C:\\dicts\\demo.mdx",
+      "C:\\dicts\\demo.mdd",
+      "C:\\dicts\\demo.1.mdd",
+      "C:\\dicts\\demo.2.mdd",
+    ]);
+    expect(orphans).toHaveLength(0);
+    expect(bundles).toHaveLength(1);
+    expect(bundles[0].mdd.map((file: any) => file.name)).toEqual([
+      "demo.mdd",
+      "demo.1.mdd",
+      "demo.2.mdd",
+    ]);
+  });
+
+  it("pairs an mdd separated from the stem by a delimiter", () => {
+    const { bundles, orphans } = _internal.groupBundlesByStem([
+      "C:\\dicts\\demo.mdx",
+      "C:\\dicts\\demo_audio.mdd",
+    ]);
+    expect(orphans).toHaveLength(0);
+    expect(bundles[0].mdd.map((file: any) => file.name)).toEqual([
+      "demo_audio.mdd",
+    ]);
+  });
 });
 
 describe("MDict encryption handling", () => {
