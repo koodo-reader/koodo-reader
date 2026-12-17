@@ -2435,6 +2435,12 @@ const normalizeStemForMatch = (stem) =>
 
 function isCompanionMddStem(bundleStem, mddStem) {
   if (mddStem === bundleStem) return false;
+  // Numbered and delimiter-separated companions (`demo.1.mdd`, `demo_audio.mdd`)
+  // match on the raw stems before normalization strips the delimiter.
+  if (mddStem.startsWith(bundleStem)) {
+    const rawBoundary = mddStem.charAt(bundleStem.length);
+    if (rawBoundary !== "" && !/[a-z0-9]/i.test(rawBoundary)) return true;
+  }
   const bundleKey = normalizeStemForMatch(bundleStem);
   const mddKey = normalizeStemForMatch(mddStem);
   if (!bundleKey || !mddKey) return false;
