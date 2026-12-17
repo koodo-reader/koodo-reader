@@ -151,6 +151,7 @@
   position: absolute;
   top: 30px;
   right: 30px;
+  z-index: 1;
 }
 .login-close-icon {
   font-size: 25px;
