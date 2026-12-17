@@ -91,12 +91,20 @@ const textToHtml = (value) =>
     .replace(/\r\n?/g, "\n")
     .replace(/\n/g, "<br>");
 
+// A browser closes rawtext elements on `</style` followed by whitespace, `/`
+// or `>` (e.g. `</style >`, `</style foo>`). Match every spec-valid end tag so
+// those variants cannot leave an unscoped stylesheet in an entry.
+const STYLE_ELEMENT_RE =
+  /<style(?=[\s/>])[^>]*>([\s\S]*?)<\/style(?=[\s/>])[^>]*>/gi;
+const UNCLOSED_STYLE_RE = /<style(?=[\s/>])[^>]*>[\s\S]*$/gi;
+
 const stripUnsafeHtml = (value) =>
   String(value || "")
     .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/<style[\s\S]*?<\/style>/gi, "")
     .replace(/<link\b[^>]*rel=["']?stylesheet[^>]*>/gi, "")
-    .replace(/\u0000+/g, "");
+    .replace(/\u0000+/g, "")
+    .replace(STYLE_ELEMENT_RE, "")
+    .replace(UNCLOSED_STYLE_RE, "");
 
 const TRAILING_PUNCT_RE = /[\s\p{P}\p{S}]+$/u;
 
@@ -1409,9 +1417,7 @@ function collectStylesheetHrefs(html) {
 /** Inline `<style>` blocks shipped inside the entry itself. */
 function collectInlineStyles(html) {
   const styles = [];
-  for (const match of String(html || "").matchAll(
-    /<style\b[^>]*>([\s\S]*?)<\/style>/gi
-  )) {
+  for (const match of String(html || "").matchAll(STYLE_ELEMENT_RE)) {
     const text = match[1].trim();
     if (text) styles.push(text);
   }

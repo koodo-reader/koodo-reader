@@ -1170,6 +1170,70 @@ describe("Inline dictionary styles", () => {
     expect(lookup.content).not.toContain("<style>body");
   });
 
+  it("scopes <style> blocks with non-canonical closing tags", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    const styles = [
+      "<style>body{margin:0}.hw{font-weight:bold}</style >",
+      "<style>body{margin:0}.hw{font-weight:bold}</style\t>",
+      "<style>body{margin:0}.hw{font-weight:bold}</style foo>",
+      "<STYLE>body{margin:0}.hw{font-weight:bold}</STYLE/>",
+    ];
+    await writeFile(
+      path.join(source, "demo.mdx"),
+      buildMdx([
+        styles.map((style, index) => ({
+          key: `word${index}`,
+          definition: `<div class="hw">apple</div>${style}`,
+        })),
+      ])
+    );
+    const imported = await importDictionaryBundles(storage, [
+      path.join(source, "demo.mdx"),
+    ]);
+    const dictId = imported.imported[0].id;
+    for (let index = 0; index < styles.length; index++) {
+      const lookup = await lookupDictionary({
+        storagePath: storage,
+        dictId,
+        word: `word${index}`,
+      });
+      expect(lookup.ok).toBe(true);
+      expect(lookup.content).toContain(
+        '<div class="dict-entry"><style>.dict-entry{margin:0}.dict-entry .hw{font-weight:bold}</style>'
+      );
+      expect(lookup.content).not.toContain("<style>body");
+      expect(lookup.content).toContain('<div class="hw">apple</div>');
+    }
+  });
+
+  it("drops unclosed <style> blocks instead of leaking them", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    await writeFile(
+      path.join(source, "demo.mdx"),
+      buildMdx([
+        [
+          {
+            key: "apple",
+            definition:
+              '<div class="hw">apple</div><style>body{visibility:hidden}',
+          },
+        ],
+      ])
+    );
+    const imported = await importDictionaryBundles(storage, [
+      path.join(source, "demo.mdx"),
+    ]);
+    const lookup = await lookupDictionary({
+      storagePath: storage,
+      dictId: imported.imported[0].id,
+      word: "apple",
+    });
+    expect(lookup.ok).toBe(true);
+    expect(lookup.content).toBe('<div class="hw">apple</div>');
+  });
+
   it("drops script and keeps the entry content", async () => {
     const storage = await makeTempDir();
     const source = await makeTempDir();

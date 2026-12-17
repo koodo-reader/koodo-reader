@@ -208,7 +208,12 @@ const PopupDict = (props: PopupDictProps) => {
         systemPrompt = systemPrompt.replace("{to}", targetLang);
         let config: any = plugin.config || {};
         aiTextAccumulator.current = "";
-        updateState({ aiAnswer: "", isAiWaiting: true, isAiStreaming: true });
+        updateState({
+          aiAnswer: "",
+          isAiWaiting: true,
+          isAiStreaming: true,
+          dictText: "",
+        });
         startUpdateInterval();
         await chatStream(
           config.endpoint,
@@ -393,7 +398,13 @@ const PopupDict = (props: PopupDictProps) => {
         return;
       }
     }
-    updateState({ isLookingUp: true });
+    updateState({
+      isLookingUp: true,
+      dictText: t("Please wait"),
+      aiAnswer: "",
+      isAiWaiting: false,
+      isAiStreaming: false,
+    });
     let dictText = "";
     try {
       dictText = await handleDict(originalText);
