@@ -718,7 +718,13 @@ const Login = () => {
                   className="login-input-container"
                   style={{}}
                 />
-                <div style={{ position: "relative" }}>
+                <div
+                  style={{
+                    position: "relative",
+                    maxWidth: "260px",
+                    margin: "0 auto",
+                  }}
+                >
                   <input
                     type={"text"}
                     name={"code"}

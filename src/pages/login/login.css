@@ -185,7 +185,7 @@
 }
 .login-option-container {
   width: 100%;
-  max-width: 380px;
+  max-width: 260px;
   min-height: 42px;
   margin: 0 auto 7px;
   padding: 5px 10px;
@@ -202,7 +202,7 @@
 }
 .login-region-container {
   width: 100%;
-  max-width: 380px;
+  max-width: 260px;
   min-height: 25px;
   margin: 0 auto 5px;
   display: flex;
@@ -219,7 +219,7 @@
 .login-input-container {
   display: block;
   width: 100%;
-  max-width: 380px;
+  max-width: 260px;
   height: 42px;
   margin: 8px auto;
   box-sizing: border-box;
@@ -296,7 +296,7 @@
 .login-sync-title {
   margin: 10px 24px 24px 10px;
   width: auto;
-  font-size: 13px;
+  font-size: 16px;
   line-height: 1.25;
   color: #585858;
   text-align: left;
