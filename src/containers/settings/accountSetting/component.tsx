@@ -727,7 +727,7 @@ const AccountSetting = () => {
             <Trans>
               {isAuthed ? "Server region" : "Select server region"}
             </Trans>
-            {ConfigService.getReaderConfig("lang").startsWith("zh") && (
+            {(ConfigService.getReaderConfig("lang") || "").startsWith("zh") && (
               <span
                 style={{
                   textDecoration: "underline",

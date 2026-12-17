@@ -68,7 +68,7 @@ const ConvertDialog = () => {
     );
   };
 
-  const isScanned = currentBook.description.indexOf("scanned") > -1;
+  const isScanned = !!currentBook?.description?.includes("scanned");
   const isDefaultOcrEngine =
     !isScanned &&
     (ConfigService.getReaderConfig("textOcrEngine") === "system-ocr" ||

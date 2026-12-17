@@ -346,12 +346,10 @@ const Viewer = (props: ViewerProps) => {
         pdfCrop = { top, bottom, left, right };
       }
     }
-    const ocrLangKey =
-      propsRef.current.currentBook.description.indexOf("scanned") > -1
-        ? "scannedOcrLang"
-        : "textOcrLang";
-    const isScannedBook =
-      propsRef.current.currentBook.description.indexOf("scanned") > -1;
+    const isScannedBook = !!propsRef.current.currentBook?.description?.includes(
+      "scanned"
+    );
+    const ocrLangKey = isScannedBook ? "scannedOcrLang" : "textOcrLang";
     const rawOcrEngine = getDefaultOcrEngine(propsRef.current.currentBook);
     let ocrEngine = rawOcrEngine;
     // 缓存 key 需要区分不同 OCR 插件，而渲染引擎统一用 "plugin-ocr"，两者分开维护
@@ -535,10 +533,11 @@ const Viewer = (props: ViewerProps) => {
           ConfigService.getReaderConfig("paraSpacingValue") || "1.5",
         titleSizeValue:
           ConfigService.getReaderConfig("titleSizeValue") || "1.2",
-        isScannedPDF:
-          propsRef.current.currentBook.description.indexOf("scanned") > -1
-            ? "yes"
-            : "no",
+        isScannedPDF: propsRef.current.currentBook?.description?.includes(
+          "scanned"
+        )
+          ? "yes"
+          : "no",
         brushColor:
           ConfigService.getReaderConfig("annotationBrushColor") ||
           BRUSH_COLORS[0],
