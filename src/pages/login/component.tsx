@@ -364,7 +364,7 @@ const Login = () => {
               style={{ marginTop: "50px", marginBottom: "30px" }}
             >
               {t(
-                "Embark on your journey of exploration with Koodo Reader Pro"
+                "Embark on your journey of Koodo Reader Pro"
               )}
             </div>
             <div className="login-option-box">
@@ -445,7 +445,7 @@ const Login = () => {
                 })}
                 <div className="login-billing-info">
                   {t(
-                    "7-day free trial upon registration, then billed $4.99 per Year"
+                    "7-day free trial upon registration, then billed $4.99/year"
                   )}
                 </div>
                 <div
@@ -695,7 +695,7 @@ const Login = () => {
               style={{ marginTop: "80px", marginBottom: "50px" }}
             >
               {t(
-                "Embark on your journey of exploration with Koodo Reader Pro"
+                "Embark on your journey of Koodo Reader Pro"
               )}
             </div>
             <div className="login-option-box">
