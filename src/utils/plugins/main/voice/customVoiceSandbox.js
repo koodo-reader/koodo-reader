@@ -5,9 +5,10 @@
 // - --no-experimental-sqlite 关闭 node:sqlite（它会绕过 permission model 的 fs 限制）
 // - worker 内部再做 require 白名单（见 customVoiceWorker.js）
 //
-// 注意：这不是对抗恶意代码的安全边界。process.kill 不受 permission model 限制，
-// 插件仍可杀死父进程；网络（含 localhost / Unix socket / 命名管道）也不受限制，
-// 可借本机无认证服务（如 Docker socket）获得更高权限。真正的隔离需要 OS 级沙箱。
+// 注意：这不是对抗恶意代码的硬安全边界。worker 内已锁定 process._linkedBinding /
+// process.kill / process.send 等进程级 API（见 customVoiceWorker.js），但插件仍可
+// 访问网络（含 localhost / Unix socket / 命名管道），也可能通过 Node/Electron 或
+// Permission Model 的漏洞逃逸；真正的隔离需要独立运行时或 OS 级沙箱。
 const { fork } = require("child_process");
 const fs = require("fs");
 const path = require("path");

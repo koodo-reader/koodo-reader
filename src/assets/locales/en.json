@@ -773,6 +773,7 @@
   "AI Encyclopedia": "AI Encyclopedia",
   "Install": "Install",
   "Add custom plugin": "Add custom plugin",
+  "Custom plugin security warning": "⚠️ <b>Security Warning</b><br><br>Custom plugins can contain and execute arbitrary code, which carries inherent code execution risks.<br>Please make sure you trust the source and fully understand what the plugin does before adding it.<br><b>Never import unfamiliar or unknown scripts.</b>",
   "How to custom plugin": "How to custom plugin",
   "Plugin market": "Plugin market",
   "Bookmark already exists": "Bookmark already exists",

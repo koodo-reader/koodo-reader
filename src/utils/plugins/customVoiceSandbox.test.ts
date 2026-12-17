@@ -210,9 +210,7 @@ describe("custom voice sandbox hardening", () => {
             }
           }
           try {
-            out.builtinNet = process.getBuiltinModule
-              ? typeof process.getBuiltinModule("net")
-              : "unavailable";
+            out.builtinNet = typeof (await import("node:net")).connect;
           } catch (error) {
             out.builtinNet = "blocked";
           }
@@ -243,8 +241,8 @@ describe("custom voice sandbox hardening", () => {
         expect(out.net).toBe("blocked");
         expect(out.tls).toBe("blocked");
         expect(out.dns).toBe("blocked");
-        // 允许列表不是网络边界：builtin 仍然可以被拿到，axios 也照常联网
-        expect(out.builtinNet).toBe("object");
+        // 允许列表不是网络边界：动态 import 仍可拿到 builtin，axios 也照常联网
+        expect(out.builtinNet).toBe("function");
         expect(out.axios).toBe("200:ok");
       } finally {
         sandbox.dispose();
@@ -381,12 +379,11 @@ describe("custom voice sandbox hardening", () => {
       const sandbox = createSandbox();
       const dirPath = makeTempDir();
       try {
-        const script = probeScript(`() => {
+        const script = probeScript(`async () => {
           let result;
           try {
-            process
-              .getBuiltinModule("child_process")
-              .spawnSync(process.execPath, ["-e", "1"]);
+            const childProcess = await import("node:child_process");
+            childProcess.spawnSync(process.execPath, ["-e", "1"]);
             result = "allowed";
           } catch (error) {
             result = error.code || error.message;
@@ -408,23 +405,48 @@ describe("custom voice sandbox hardening", () => {
   );
 
   it(
-    "documents known residual risk: process.kill stays reachable",
+    "blocks dangerous process APIs for plugins",
     async () => {
-      // 这不是修复后的回归保护，而是记录当前限制：
-      // process.kill 不受 permission model 限制，需要 OS 级隔离才能阻止。
       const sandbox = createSandbox();
       const dirPath = makeTempDir();
       try {
-        const script = probeScript(
-          `() => [{ name: "probe", displayName: typeof process.kill, plugin: "probe", config: {} }]`
-        );
+        const script = probeScript(`() => {
+          const results = {};
+          const calls = {
+            _linkedBinding: () => process._linkedBinding("electron_common_shell"),
+            binding: () => process.binding("fs"),
+            getBuiltinModule: () => process.getBuiltinModule("fs"),
+            dlopen: () => process.dlopen({ exports: {} }, "x.node"),
+            kill: () => process.kill(process.ppid, 0),
+            send: () => process.send({ injected: true }),
+            exit: () => process.exit(1),
+            abort: () => process.abort(),
+          };
+          for (const [name, call] of Object.entries(calls)) {
+            try {
+              call();
+              results[name] = "allowed";
+            } catch (error) {
+              results[name] = error.message;
+            }
+          }
+          return [{ name: "probe", displayName: JSON.stringify(results), plugin: "probe", config: {} }];
+        }`);
         const result = await invoke(sandbox, {
           script,
           dirPath,
           method: "getTTSVoice",
           args: [{}],
         });
-        expect(voiceDisplayNames(result)[0]).toBe("function");
+        const results = JSON.parse(voiceDisplayNames(result)[0]) as Record<
+          string,
+          string
+        >;
+        for (const name of Object.keys(results)) {
+          expect(results[name]).toBe(
+            `process.${name} is not available in custom voice plugins`
+          );
+        }
       } finally {
         sandbox.dispose();
       }
