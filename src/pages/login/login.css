@@ -113,6 +113,35 @@
   > .login-manual-token {
   margin-top: auto;
 }
+.login-content-auth.login-content-email .login-option-box {
+  flex: 1 1 auto;
+  margin: 0;
+}
+.login-content-auth.login-content-email .login-option-box > div {
+  display: flex;
+  flex-direction: column;
+}
+.login-content-auth.login-content-email .login-option-box > div > * {
+  flex-shrink: 0;
+}
+.login-content-auth.login-content-email
+  .login-option-box
+  > div
+  > .login-input-container:first-child {
+  margin-top: auto;
+}
+.login-content-auth.login-content-email
+  .login-option-box
+  > div
+  > .login-next-button {
+  width: 100%;
+  max-width: 380px;
+  margin-top: auto;
+  margin-left: auto;
+  margin-right: auto;
+  justify-content: flex-end;
+  padding-right: 0;
+}
 .login-option-box > div {
   width: 100%;
   max-width: 380px;
