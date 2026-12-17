@@ -40,7 +40,7 @@ import illustration1 from "../../assets/images/illustration1.png";
 import background2 from "../../assets/images/background2.png";
 import illustration2 from "../../assets/images/illustration2.png";
 import background3 from "../../assets/images/background3.png";
-import mobileQrCn from "../../assets/images/mobile-qr-cn.png";
+import mobileQrZh from "../../assets/images/mobile-qr-zh.png";
 import mobileQr from "../../assets/images/mobile-qr.png";
 import { useAppStore } from "../../store/useAppStore";
 
@@ -241,7 +241,7 @@ const Login = () => {
 
             <img src={background1} alt="cover" className="login-cover-img" />
           </div>
-          <div className="login-content-container">
+          <div className="login-content-container login-content-intro">
             <img
               src={illustration1}
               alt="logo"
@@ -290,7 +290,7 @@ const Login = () => {
 
             <img src={background2} alt="cover" className="login-cover-img" />
           </div>
-          <div className="login-content-container">
+          <div className="login-content-container login-content-intro">
             <img
               src={illustration2}
               alt="logo"
@@ -300,7 +300,7 @@ const Login = () => {
               }}
             />
 
-            <div className="login-title" style={{ marginTop: "20%" }}>
+            <div className="login-title">
               {t(
                 "Synchronize books and reading progress across all your devices"
               )}
@@ -310,7 +310,7 @@ const Login = () => {
                 "With the integration of popular cloud storage services, WebDAV, FTP, SFTP, SMB, Docker, and object storage, all your data remains securely in your control"
               )}
             </div>
-            <div>
+            <div className="login-next-button-group">
               <div
                 className="login-next-button"
                 onClick={() => {
@@ -320,7 +320,6 @@ const Login = () => {
                 }}
                 style={{
                   borderWidth: "0px",
-                  right: "140px",
                 }}
               >
                 {t("Last step")}
@@ -358,13 +357,10 @@ const Login = () => {
 
             <img src={background3} alt="cover" className="login-cover-img" />
           </div>
-          <div className="login-content-container">
-            <div
-              className="login-title"
-              style={{ marginTop: "50px", marginBottom: "30px" }}
-            >
+          <div className="login-content-container login-content-auth">
+            <div className="login-title">
               {t(
-                "Embark on your journey of exploration with Koodo Reader Pro"
+                "Embark on your journey of Koodo Reader Pro"
               )}
             </div>
             <div className="login-option-box">
@@ -445,13 +441,12 @@ const Login = () => {
                 })}
                 <div className="login-billing-info">
                   {t(
-                    "7-day free trial upon registration, then billed $4.99 per Year"
+                    "7-day free trial upon registration, then billed $4.99/year"
                   )}
                 </div>
                 <div
                   className="login-billing-info"
                   style={{
-                    marginTop: "-25px",
                     fontWeight: "bold",
                     cursor: "pointer",
                     textDecoration: "underline",
@@ -505,11 +500,8 @@ const Login = () => {
 
             <img src={background3} alt="cover" className="login-cover-img" />
           </div>
-          <div className="login-content-container">
-            <div
-              className="login-title"
-              style={{ marginTop: "80px", marginBottom: "10%" }}
-            >
+          <div className="login-content-container login-content-sync">
+            <div className="login-title">
               {t("Add a data source for data synchronization and backup")}
             </div>
             <div className="login-sync-container">
@@ -631,18 +623,20 @@ const Login = () => {
 
             <img src={background3} alt="cover" className="login-cover-img" />
           </div>
-          <div className="login-content-container">
-            <div
-              className="login-title"
-              style={{ marginTop: "50px", marginBottom: "20px" }}
-            >
+          <div className="login-content-container login-content-mobile">
+            <div className="login-title">
               {t(
                 "Download the mobile version to read and take notes anytime, anywhere"
               )}
             </div>
             <div className="login-mobile-container">
               <img
-                src={state.serverRegion === "china" ? mobileQrCn : mobileQr}
+                src={
+                  ConfigService.getReaderConfig("lang") &&
+                  ConfigService.getReaderConfig("lang").startsWith("zh")
+                    ? mobileQrZh
+                    : mobileQr
+                }
                 alt="logo"
                 className="login-mobile-qr"
                 style={{
@@ -684,13 +678,10 @@ const Login = () => {
 
             <img src={background3} alt="cover" className="login-cover-img" />
           </div>
-          <div className="login-content-container">
-            <div
-              className="login-title"
-              style={{ marginTop: "80px", marginBottom: "50px" }}
-            >
+          <div className="login-content-container login-content-auth login-content-email">
+            <div className="login-title">
               {t(
-                "Embark on your journey of exploration with Koodo Reader Pro"
+                "Embark on your journey of Koodo Reader Pro"
               )}
             </div>
             <div className="login-option-box">
@@ -727,7 +718,14 @@ const Login = () => {
                   className="login-input-container"
                   style={{}}
                 />
-                <div style={{ position: "relative" }}>
+                <div
+                  style={{
+                    position: "relative",
+                    width: "100%",
+                    maxWidth: "260px",
+                    margin: "0 auto",
+                  }}
+                >
                   <input
                     type={"text"}
                     name={"code"}
@@ -814,11 +812,14 @@ const Login = () => {
                     }}
                     style={{
                       position: "absolute",
-                      right: "30px",
-                      top: "30px",
+                      right: "22px",
+                      top: "50%",
+                      transform: "translateY(-50%)",
                       textAlign: "right",
                       cursor: "pointer",
                       fontSize: "15px",
+                      lineHeight: 1.2,
+                      whiteSpace: "nowrap",
                     }}
                   >
                     {state.countdown ? (

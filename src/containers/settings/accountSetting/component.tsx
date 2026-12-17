@@ -847,7 +847,7 @@ const AccountSetting = () => {
             }}
           >
             {t(
-              "7-day free trial upon registration, then billed $4.99 per Year"
+              "7-day free trial upon registration, then billed $4.99/year"
             )}
           </div>
           <div
