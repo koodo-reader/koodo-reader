@@ -90,6 +90,29 @@
 .login-content-auth .login-option-box {
   margin: 0 0 auto;
 }
+.login-content-auth:not(.login-content-email) .login-option-box {
+  flex: 1 1 auto;
+  margin: 0;
+}
+.login-content-auth:not(.login-content-email) .login-option-box > div {
+  display: flex;
+  flex-direction: column;
+}
+.login-content-auth:not(.login-content-email) .login-option-box > div > * {
+  flex-shrink: 0;
+}
+.login-content-auth:not(.login-content-email)
+  .login-option-box
+  > div
+  > .login-region-container {
+  margin-top: auto;
+}
+.login-content-auth:not(.login-content-email)
+  .login-option-box
+  > div
+  > .login-manual-token {
+  margin-top: auto;
+}
 .login-option-box > div {
   width: 100%;
   max-width: 380px;
