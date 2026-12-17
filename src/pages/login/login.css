@@ -131,7 +131,7 @@
   padding: 6px 16px;
   border: 2px solid #585858;
   color: #585858;
-  font-size: 15px;
+  font-size: 17px;
   border-radius: 10px;
   display: inline-flex;
   justify-content: center;
@@ -145,6 +145,16 @@
 .login-content-container > .login-next-button {
   align-self: flex-end;
   margin-top: auto;
+}
+.login-content-sync > .login-next-button,
+.login-content-mobile > .login-next-button {
+  align-self: stretch;
+  width: 100%;
+  max-width: 380px;
+  margin-left: auto;
+  margin-right: auto;
+  justify-content: flex-end;
+  padding-right: 0;
 }
 .login-content-email .login-next-button {
   display: flex;
@@ -275,7 +285,7 @@
   color: #585858;
   font-weight: bold;
   text-align: left;
-  margin: 0 10px 20px;
+  margin: 0 10px 44px;
   overflow-wrap: anywhere;
 }
 .login-sync-container {
@@ -294,7 +304,7 @@
   justify-items: stretch;
 }
 .login-sync-title {
-  margin: 10px 24px 24px 10px;
+  margin: 10px 24px 8px 10px;
   width: auto;
   font-size: 16px;
   line-height: 1.25;
