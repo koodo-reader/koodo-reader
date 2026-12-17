@@ -129,6 +129,15 @@ const SyncSetting = () => {
   };
 
   const handleAddDataSourceFromGrid = async (targetDrive: string) => {
+    if (dataSourceList.includes(targetDrive)) {
+      const result = await vexComfirmAsync(
+        "This data source has already been added. Re-adding will overwrite the existing configuration. Do you want to continue?",
+        "Re-add"
+      );
+      if (!result) {
+        return;
+      }
+    }
     await handleAddDataSource({ target: { value: targetDrive } });
     if (useAppStore.getState().manager.settingDrive) {
       setPartialState({ showDefaultSyncAddGrid: false });
@@ -705,7 +714,6 @@ const SyncSetting = () => {
           }}
         >
           {driveList
-            .filter((item) => !dataSourceList.includes(item.value))
             .filter((item) => {
               if (item.value === "microsoft_exp") {
                 return false;
@@ -725,19 +733,26 @@ const SyncSetting = () => {
               }
               return true;
             })
-            .map((item) => (
-              <div
-                className="account-login-option"
-                key={item.value}
-                onClick={() => {
-                  handleAddDataSourceFromGrid(item.value);
-                }}
-              >
-                <span className="account-login-option-label">
-                  {t(item.label) + (item.isPro ? " (Pro)" : "")}
-                </span>
-              </div>
-            ))}
+            .map((item) => {
+              const isAdded = dataSourceList.includes(item.value);
+              return (
+                <div
+                  className={
+                    "account-login-option" +
+                    (isAdded ? " account-login-option-added" : "")
+                  }
+                  key={item.value}
+                  title={isAdded ? t("Re-add") : undefined}
+                  onClick={() => {
+                    handleAddDataSourceFromGrid(item.value);
+                  }}
+                >
+                  <span className="account-login-option-label">
+                    {t(item.label) + (item.isPro ? " (Pro)" : "")}
+                  </span>
+                </div>
+              );
+            })}
         </div>
       )}
       {settingDrive && (
