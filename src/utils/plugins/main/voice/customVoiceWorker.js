@@ -5,6 +5,50 @@
 const Module = require("module");
 const path = require("path");
 
+// 插件脚本与 worker 运行在同一个进程里，必须在 eval 插件代码之前封死进程级逃逸面：
+// - process._linkedBinding：ELECTRON_RUN_AS_NODE 下会暴露 electron_common_shell /
+//   electron_common_clipboard / electron_common_asar 等 Electron 原生绑定，不受
+//   Node Permission Model 限制（可执行任意命令、读写剪贴板、写快捷方式等）
+// - process.kill：不受 Permission Model 限制，可杀死父进程
+// - process.send：绕过 worker 协议直接向主进程灌 IPC 消息
+// 锁定后的属性不可写、不可配置，插件脚本无法改回。
+const sendToParent =
+  typeof process.send === "function" ? process.send.bind(process) : null;
+const realExit = process.exit.bind(process);
+
+const denyProcessApi = (name) =>
+  function () {
+    throw new Error(`process.${name} is not available in custom voice plugins`);
+  };
+
+for (const name of [
+  "_linkedBinding",
+  "binding",
+  "getBuiltinModule",
+  "dlopen",
+  "kill",
+  "send",
+  "exit",
+  "reallyExit",
+  "abort",
+  "disconnect",
+]) {
+  try {
+    Object.defineProperty(process, name, {
+      value: denyProcessApi(name),
+      writable: false,
+      configurable: false,
+    });
+  } catch {
+    // 个别版本属性不可重定义时退化为覆盖
+    try {
+      process[name] = denyProcessApi(name);
+    } catch {
+      // 忽略
+    }
+  }
+}
+
 // 只允许插件直接 require 这些 npm 包。
 // 新增包时需同步 package.json 的 asarUnpack（打包后不在 app.asar 内才能加载）。
 // crypto-js 不在其中：哈希/加密请使用 Node 内置 crypto。
@@ -119,12 +163,13 @@ const createPlugin = (script) => {
 };
 
 const reply = (message) => {
+  if (!sendToParent) return;
   try {
-    process.send(message);
+    sendToParent(message);
   } catch {
     if (message && message.id !== undefined) {
       try {
-        process.send({
+        sendToParent({
           id: message.id,
           ok: false,
           error: "Custom voice plugin returned an unsupported value",
@@ -187,5 +232,5 @@ process.on("message", async (message) => {
 
 // 主进程退出后自动结束，避免留下孤儿进程
 process.on("disconnect", () => {
-  process.exit(0);
+  realExit(0);
 });
