@@ -25,7 +25,6 @@ export interface SettingInfoState {
   isAutoMaximizeWin: boolean;
   isAutoLaunch: boolean;
   isMinimizeToTray: boolean;
-  isUseSystemTitleBar: boolean;
   isOpenInMain: boolean;
   isDisableUpdate: boolean;
   isExportOriginalName: boolean;
@@ -61,8 +60,6 @@ const GeneralSetting = () => {
     isAutoLaunch: ConfigService.getReaderConfig("isAutoLaunch") === "yes",
     isMinimizeToTray:
       ConfigService.getReaderConfig("isMinimizeToTray") === "yes",
-    isUseSystemTitleBar:
-      ConfigService.getReaderConfig("isUseSystemTitleBar") === "yes",
     isOpenInMain: ConfigService.getReaderConfig("isOpenInMain") === "yes",
     isDisableAI: ConfigService.getReaderConfig("isDisableAI") === "yes",
     isUseOriginalName:
@@ -139,13 +136,6 @@ const GeneralSetting = () => {
     });
     handleSetting("isMinimizeToTray");
   };
-  const handleSystemTitleBar = () => {
-    const ipcRenderer = window.electronAPI;
-    ipcRenderer.invoke("set-system-title-bar", {
-      isUseSystemTitleBar: state.isUseSystemTitleBar ? "no" : "yes",
-    });
-    handleSetting("isUseSystemTitleBar");
-  };
   const renderSwitchOption = (optionList: any[]) => {
     return optionList.map((item) => {
       return (
@@ -173,9 +163,6 @@ const GeneralSetting = () => {
                   break;
                 case "isMinimizeToTray":
                   handleMinimizeToTray();
-                  break;
-                case "isUseSystemTitleBar":
-                  handleSystemTitleBar();
                   break;
                 default:
                   handleSetting(item.propName);
