@@ -239,15 +239,39 @@ export const confirmBrowserStorageWarningAsync = async (
       return false;
     }
   } else {
-    const confirmed = await vexComfirmAsync(
-      message,
-      "Download desktop app",
-      "I understand"
-    );
-    if (confirmed) {
-      openExternalUrl(
-        getWebsiteUrl() + getWebsiteLang() + "/download?version=stable"
-      );
+    // Downloading the desktop app opens the download page but keeps the
+    // warning open; only clicking "I understand" acknowledges it.
+    const acknowledged = await new Promise<boolean>((resolve) => {
+      window.vex.dialog.open({
+        unsafeMessage: i18n.t(message),
+        contentClassName: "custom-confirm-width",
+        buttons: [
+          {
+            text: i18n.t("Download desktop app"),
+            type: "button",
+            className: "vex-dialog-button-primary",
+            click: function () {
+              openExternalUrl(
+                getWebsiteUrl() + getWebsiteLang() + "/download?version=stable"
+              );
+            },
+          },
+          {
+            text: i18n.t("I understand"),
+            type: "submit",
+            className: "vex-dialog-button-secondary",
+            click: function (this: { value?: boolean }) {
+              this.value = true;
+            },
+          },
+        ],
+        callback: (value) => {
+          resolve(Boolean(value));
+        },
+      });
+    });
+    if (!acknowledged) {
+      return true;
     }
   }
   ConfigService.setItem("isStorageWarningShown", "yes");
