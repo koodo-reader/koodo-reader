@@ -39,6 +39,14 @@ const sanitizeFootnoteHtml = (html: string) =>
     FORBID_ATTR: ["srcdoc"],
   });
 
+// 掌阅版 EPUB 的脚注是 <img zy-footnote="注释正文"/>，没有可跳转的 href，
+// 注释内容只存在属性里，引擎的 getFootnoteContent 取不到
+const getZhangyueFootnoteElement = (target: any): HTMLElement | null => {
+  const element = target?.closest?.("[zy-footnote]");
+  if (!element) return null;
+  return (element.getAttribute("zy-footnote") || "").trim() ? element : null;
+};
+
 const PopupRefer = (props: PopupReferProps) => {
   const currentBook = useAppStore((s) => s.book.currentBook);
   const readerMode = useAppStore((s) => s.reader.readerMode);
@@ -162,9 +170,26 @@ const PopupRefer = (props: PopupReferProps) => {
     return true;
   };
 
+  const showZhangyueFootnote = (element: HTMLElement | null) => {
+    if (!element) return false;
+    const menuRect = element.getBoundingClientRect();
+    setRect(menuRect);
+    setFootnote(
+      sanitizeFootnoteHtml(element.getAttribute("zy-footnote") || "")
+    );
+    setHref("");
+    setIsJump(false);
+    setIsOpenMenu(true);
+    setTimeout(() => showMenu(menuRect), 0);
+    return true;
+  };
+
   const handleLink = async (event: any) => {
     if (isOpenMenuRef.current) {
       setIsOpenMenu(false);
+      return;
+    }
+    if (showZhangyueFootnote(getZhangyueFootnoteElement(event.target))) {
       return;
     }
     handleLinkJump(event);

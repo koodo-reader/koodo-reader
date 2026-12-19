@@ -1,7 +1,7 @@
 import type { AxiosInstance } from "axios";
 
 export type BuiltinPluginType = "translation" | "dictionary" | "voice" | "ocr";
-export type RendererPluginType = "translation" | "dictionary";
+export type RendererPluginType = "translation" | "dictionary" | "ocr";
 export type PluginConfigValue =
   | string
   | number

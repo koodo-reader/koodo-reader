@@ -1,6 +1,10 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "../../../store/useAppStore";
+import {
+  resetNativeSelectGuard,
+  shouldKeepSettingDialogOpen,
+} from "../../../utils/common";
 import "./speechDialog.css";
 import TextToSpeech from "../../textToSpeech";
 
@@ -17,9 +21,12 @@ const SpeechDialog = () => {
     <div
       className="sort-dialog-container speech-dialog-container"
       onMouseEnter={() => {
+        resetNativeSelectGuard();
         handleSpeechDialog(true);
       }}
       onMouseLeave={() => {
+        // 原生下拉列表打开时页面收不到鼠标事件，此时的 mouseleave 不代表用户要关闭弹窗
+        if (shouldKeepSettingDialogOpen()) return;
         handleSpeechDialog(false);
       }}
       style={{

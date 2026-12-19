@@ -36,7 +36,7 @@ export interface PopupTransState {
 
 const PopupTrans = (props: PopupTransProps) => {
   const originalText = useAppStore((s) => s.reader.originalText);
-  const plugins = useAppStore((s) => s.manager.plugins);
+  const plugins = useAppStore((s) => s.manager.plugins) || [];
   const isAuthed = useAppStore((s) => s.manager.isAuthed);
   const currentBook = useAppStore((s) => s.book.currentBook);
   const handleOpenMenu = useAppStore((s) => s.handleOpenMenu);
@@ -189,7 +189,8 @@ const PopupTrans = (props: PopupTransProps) => {
             }
             textAccumulator.current += result.text;
           }
-        }
+        },
+        config
       );
       stopUpdateInterval();
       textAccumulator.current = "";

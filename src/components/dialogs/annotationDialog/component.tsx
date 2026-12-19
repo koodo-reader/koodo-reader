@@ -519,18 +519,23 @@ const AnnotationDialog = () => {
                 </li>
               ))}
             </ul>
-            <input
-              type="range"
-              min="0.1"
-              max="1"
-              step="0.1"
-              value={annotationHighlighterOpacity}
-              title={t("Opacity")}
-              className="annotation-opacity-slider"
-              onChange={(e) => handleSelectOpacity(parseFloat(e.target.value))}
-              onPointerUp={handleOpacityRelease}
-              onMouseUp={handleOpacityRelease}
-            />
+            <div className="annotation-option-with-label">
+              <span className="annotation-option-label">{t("Opacity")}</span>
+              <input
+                type="range"
+                min="0.1"
+                max="1"
+                step="0.1"
+                value={annotationHighlighterOpacity}
+                title={t("Opacity")}
+                className="annotation-opacity-slider"
+                onChange={(e) =>
+                  handleSelectOpacity(parseFloat(e.target.value))
+                }
+                onPointerUp={handleOpacityRelease}
+                onMouseUp={handleOpacityRelease}
+              />
+            </div>
           </>
         ) : annotationStyle === "shape" ? (
           <>
@@ -605,58 +610,73 @@ const AnnotationDialog = () => {
           </>
         ) : annotationStyle === "eraser" ? (
           <>
-            <input
-              type="range"
-              min={ERASER_WIDTH_MIN}
-              max={ERASER_WIDTH_MAX}
-              step={ERASER_WIDTH_STEP}
-              value={annotationEraserWidth}
-              title={`${t("Eraser size")}: ${annotationEraserWidth}`}
-              className="annotation-opacity-slider"
-              onChange={(e) =>
-                handleSelectEraserWidth(parseFloat(e.target.value))
-              }
-              onPointerUp={handleEraserWidthRelease}
-              onMouseUp={handleEraserWidthRelease}
-            />
-            <div
-              className="annotation-quick-erase-container"
-              title={t("Quick erase")}
-              onClick={handleToggleQuickErase}
-            >
-              <span
-                className="annotation-quick-erase-switch"
-                style={
-                  annotationQuickErase === "yes"
-                    ? { opacity: 1 }
-                    : { opacity: 0.4 }
+            <div className="annotation-option-with-label">
+              <span className="annotation-option-label">
+                {t("Eraser size")}
+              </span>
+              <input
+                type="range"
+                min={ERASER_WIDTH_MIN}
+                max={ERASER_WIDTH_MAX}
+                step={ERASER_WIDTH_STEP}
+                value={annotationEraserWidth}
+                title={`${t("Eraser size")}: ${annotationEraserWidth}`}
+                className="annotation-opacity-slider"
+                onChange={(e) =>
+                  handleSelectEraserWidth(parseFloat(e.target.value))
                 }
+                onPointerUp={handleEraserWidthRelease}
+                onMouseUp={handleEraserWidthRelease}
+              />
+            </div>
+            <div className="annotation-option-with-label">
+              <span className="annotation-option-label">
+                {t("Quick erase")}
+              </span>
+              <div
+                className="annotation-quick-erase-container"
+                title={t("Quick erase")}
+                onClick={handleToggleQuickErase}
               >
                 <span
-                  className="annotation-quick-erase-button"
+                  className="annotation-quick-erase-switch"
                   style={
                     annotationQuickErase === "yes"
-                      ? { transform: "translateX(20px)" }
-                      : { transform: "translateX(0px)" }
+                      ? { opacity: 1 }
+                      : { opacity: 0.4 }
                   }
-                ></span>
-              </span>
+                >
+                  <span
+                    className="annotation-quick-erase-button"
+                    style={
+                      annotationQuickErase === "yes"
+                        ? { transform: "translateX(20px)" }
+                        : { transform: "translateX(0px)" }
+                    }
+                  ></span>
+                </span>
+              </div>
             </div>
           </>
         ) : (
           <>
-            <input
-              type="range"
-              min={TEXT_SIZE_MIN}
-              max={TEXT_SIZE_MAX}
-              step={TEXT_SIZE_STEP}
-              value={annotationTextSize}
-              title={`${t("Text size")}: ${annotationTextSize}`}
-              className="annotation-opacity-slider"
-              onChange={(e) => handleSelectTextSize(parseFloat(e.target.value))}
-              onPointerUp={handleTextSizeRelease}
-              onMouseUp={handleTextSizeRelease}
-            />
+            <div className="annotation-option-with-label">
+              <span className="annotation-option-label">{t("Text size")}</span>
+              <input
+                type="range"
+                min={TEXT_SIZE_MIN}
+                max={TEXT_SIZE_MAX}
+                step={TEXT_SIZE_STEP}
+                value={annotationTextSize}
+                title={`${t("Text size")}: ${annotationTextSize}`}
+                className="annotation-opacity-slider"
+                onChange={(e) =>
+                  handleSelectTextSize(parseFloat(e.target.value))
+                }
+                onPointerUp={handleTextSizeRelease}
+                onMouseUp={handleTextSizeRelease}
+              />
+            </div>
             <select
               className="general-setting-dropdown annotation-text-font-select"
               value={annotationTextFont}

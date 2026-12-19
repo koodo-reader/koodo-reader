@@ -47,6 +47,7 @@ const ReaderTopToolbar = (props: ReaderTopToolbarProps) => {
   const readerMode = useAppStore((s) => s.reader.readerMode);
   const isSettingLocked = useAppStore((s) => s.reader.isSettingLocked);
   const isDockedRight = useAppStore((s) => s.reader.isDockedRight);
+  const isNavLocked = useAppStore((s) => s.reader.isNavLocked);
   const isAnnotationOpen = useAppStore((s) => s.reader.isAnnotationOpen);
   const handleStudyLangDialog = useAppStore((s) => s.handleStudyLangDialog);
   const handleAssistReadDialog = useAppStore((s) => s.handleAssistReadDialog);
@@ -222,7 +223,7 @@ const ReaderTopToolbar = (props: ReaderTopToolbarProps) => {
           style={{
             position: "absolute",
             top: 0,
-            left: 15,
+            left: isNavLocked ? 315 : 15,
             zIndex: 14,
             display: "flex",
             opacity: props.isNearEdge ? 1 : 0,
@@ -241,11 +242,11 @@ const ReaderTopToolbar = (props: ReaderTopToolbarProps) => {
             position: "absolute",
             top: 0,
             left:
-              props.isMacOS &&
+              (props.isMacOS &&
               !props.isMergeWord &&
               props.isSeparateElectronWindow
                 ? 125
-                : 15,
+                : 15) + (isNavLocked ? 300 : 0),
             zIndex: 9,
             height: 28,
             display: "flex",
@@ -424,7 +425,7 @@ const ReaderTopToolbar = (props: ReaderTopToolbarProps) => {
             </div>
           )}
 
-          {currentBook.format === "PDF" && readerMode === "scroll" && (
+          {currentBook.format === "PDF" && (
             <div
               className="reader-setting-icon-container"
               {...props.handleDialogButtonHover(

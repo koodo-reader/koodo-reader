@@ -32,6 +32,7 @@ export interface SidebarState {
 }
 
 const Sidebar = () => {
+  const books = useAppStore((s) => s.manager.books);
   const mode = useAppStore((s) => s.sidebar.mode);
   const isCollapsed = useAppStore((s) => s.sidebar.isCollapsed);
   const shelfTitle = useAppStore((s) => s.sidebar.shelfTitle);
@@ -315,12 +316,19 @@ const Sidebar = () => {
     let shelfTitleList = Object.keys(shelfList);
     let isShowShelfBookCount =
       ConfigService.getReaderConfig("isShowShelfBookCount") === "yes";
+    // 书架数量只统计书库里当前存在的书：已永久删除、仅在回收站中，
+    // 以及同步/快照恢复残留的条目都不计入，与书架页面保持一致
+    const libraryBookKeys = books
+      ? new Set(books.map((book) => book.key))
+      : null;
 
     return Array.from(new Set([...sortedShelfList, ...shelfTitleList])).map(
       (item, index) => {
-        const shelfBookCount = Array.isArray(shelfList[item])
-          ? shelfList[item].length
-          : 0;
+        const shelfBooks = Array.isArray(shelfList[item]) ? shelfList[item] : [];
+        // 书库还没加载完（books 为 null）时先按原始条目数展示
+        const shelfBookCount = libraryBookKeys
+          ? shelfBooks.filter((key: string) => libraryBookKeys.has(key)).length
+          : shelfBooks.length;
         return (
           <li
             key={item}

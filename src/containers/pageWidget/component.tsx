@@ -11,6 +11,7 @@ import {
   isPaginatedBook,
   isRateLimitedResult,
   isReadingRawPDF,
+  isRevertDirectionBook,
 } from "../../utils/common";
 import toast from "react-hot-toast";
 import { isElectron } from "react-device-detect";
@@ -28,6 +29,7 @@ export interface PageWidgetState {
   batteryLevel: number | null;
   isCharging: boolean;
   chapterWords: number | null;
+  totalPage: number;
   ignoreNextPageChange: boolean;
 }
 
@@ -136,6 +138,7 @@ const PageWidget = () => {
     batteryLevel: null,
     isCharging: false,
     chapterWords: null,
+    totalPage: 0,
     ignoreNextPageChange: false,
   });
 
@@ -316,12 +319,15 @@ const PageWidget = () => {
     if (!pageInfo) {
       return;
     }
+    // getProgress() 未开启“显示总页数”时返回本章页码与本章总页数，
+    // 开启后返回当前页在全书中的页码与全书总页数，两者都直接复用
     if (isReadingRawPDF(currentBook) || isFixedLayoutComic(currentBook)) {
       setState((prev) => ({
         ...prev,
         prevPage: pageInfo.currentPage,
         nextPage: pageInfo.currentPage + 1,
         percentage: pageInfo.percentage,
+        totalPage: pageInfo.totalPage || 0,
       }));
       return;
     }
@@ -332,6 +338,7 @@ const PageWidget = () => {
         : pageInfo.currentPage * 2 - 1,
       nextPage: prev.isSingle ? pageInfo.currentPage : pageInfo.currentPage * 2,
       percentage: pageInfo.percentage,
+      totalPage: pageInfo.totalPage || 0,
     }));
   };
 
@@ -538,8 +545,7 @@ const PageWidget = () => {
 
   // 从右往左翻页时双页版面镜像，footer 页码位置同步交换
   const isRevertDirection =
-    ConfigService.getReaderConfig("revertDirection") === "yes" &&
-    textOrientation !== "vertical";
+    isRevertDirectionBook(currentBook?.key) && textOrientation !== "vertical";
   const isSwappedPage = isRevertDirection && !state.isSingle;
   const leftPage = isSwappedPage ? state.nextPage : state.prevPage;
   const rightPage = isSwappedPage ? state.prevPage : state.nextPage;
@@ -661,6 +667,12 @@ const PageWidget = () => {
                 }}
               </Trans>
             </p>
+          )}
+          {/* 当前页/总页数：未开启“显示总页数”时为本单页码，开启后为全书页码 */}
+          {!isHideFooter && state.totalPage > 0 && (
+            <span className="footer-page-count">
+              {state.prevPage}/{state.totalPage}
+            </span>
           )}
         </div>
         <>{isShowBookmark ? <div className="bookmark"></div> : null}</>

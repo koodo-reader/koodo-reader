@@ -375,7 +375,9 @@ const SupportDialog = () => {
                                 "/pricing?temp_token=" +
                                 tempToken +
                                 "&device_uuid=" +
-                                deviceUuid
+                                deviceUuid +
+                                "&region=" +
+                                getServerRegion()
                             );
                           } else if (response.code === 401) {
                             handleFetchAuthed();

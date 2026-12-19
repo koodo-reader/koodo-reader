@@ -3,6 +3,8 @@
   height: 100%;
   padding: 25px;
   padding-top: 5px;
+  display: flex;
+  flex-direction: column;
 }
 .dict-word {
   font-size: 30px;
@@ -63,19 +65,28 @@
   opacity: 1;
   border-radius: 5px;
   margin-top: 5px;
-  height: calc(100% - 45px);
+  flex: 1;
+  min-height: 0;
   user-select: text;
   overflow-y: scroll;
   padding: 8px;
   box-sizing: border-box;
   font-size: 15px;
   line-height: 20px;
+  /* Dictionary entries often contain long runs without spaces (rank/frequency
+     numbers, URLs); they must wrap instead of widening the popup. */
+  overflow-wrap: break-word;
 }
 
 .dict-text-box img,
 .dict-text-box svg {
   max-width: 100%;
   height: auto;
+}
+
+/* 本地词典的发音图标：main 进程改写成 data-dict-sound，点击播放 */
+.dict-text-box [data-dict-sound] {
+  cursor: pointer;
 }
 
 /* 只约束本地词典的无 class audio（默认 300px，防止撑破布局）；
@@ -86,9 +97,20 @@
 }
 
 .dict-button-container {
-  position: absolute;
-  bottom: 8px;
-  right: 20px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+  padding-top: 6px;
+  flex-shrink: 0;
+}
+.dict-action-button {
+  color: #2084e8;
+  font-size: 15px;
+  cursor: pointer;
+  user-select: none;
+}
+.dict-action-button:hover {
+  opacity: 0.7;
 }
 .dict-service-container {
   position: absolute;

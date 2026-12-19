@@ -45,6 +45,7 @@ export const getCoverTheme = (format?: string): CoverThemeKey => {
     case "PDF":
       return "blue";
     case "TXT":
+    case "UMD":
     case "AZW3":
     case "AZW":
       return "orange";

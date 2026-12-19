@@ -37,6 +37,7 @@ export const initTheme = () => {
     isElectron ? osName + " " + osVersion : browserName + " " + browserVersion
   );
   if (!ConfigService.getReaderConfig("appSkin")) {
+    ConfigService.setItem("isNewUser", "yes");
     ConfigService.setReaderConfig("appSkin", "system");
     //new user don't need to upgrade
     ConfigService.setItem("isUpgradedConfig", "yes");

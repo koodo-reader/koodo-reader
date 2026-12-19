@@ -62,6 +62,7 @@ import { recognize as googleDocumentAi } from "./renderer/ocr/googleDocumentAi";
 import { recognize as azureDocumentIntelligence } from "./renderer/ocr/azureDocumentIntelligence";
 import { recognize as azureComputerVisionOcr } from "./renderer/ocr/azureComputerVisionOcr";
 import { recognize as openaiCompatibleOcr } from "./renderer/ocr/openaiCompatibleOcr";
+import { recognize as deepseekOcr } from "./renderer/ocr/deepseekOcr";
 import { recognize as ocrSpace } from "./renderer/ocr/ocrSpace";
 
 const translations: Partial<Record<string, TranslatePlugin>> = {
@@ -130,6 +131,7 @@ const ocrPlugins: Partial<Record<string, OCRPlugin>> = {
   "azure-document-intelligence-plugin": azureDocumentIntelligence,
   "azure-computer-vision-ocr-plugin": azureComputerVisionOcr,
   "openai-compatible-ocr-plugin": openaiCompatibleOcr,
+  "deepseek-ocr-plugin": deepseekOcr,
   "ocrspace-plugin": ocrSpace,
 };
 

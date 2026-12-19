@@ -452,11 +452,28 @@ const TextToSpeech = () => {
     }
     return voiceList;
   };
+  const localizeVoiceGender = (item: any, displayName: string) => {
+    const genderSuffix = /(?:[\s\-–—]+)(female|male)$/i;
+    const suffixMatch = displayName.match(genderSuffix);
+    const gender = String(item.gender || suffixMatch?.[1] || "").toLowerCase();
+    const genderLabel =
+      gender === "female"
+        ? t("Female voice")
+        : gender === "male"
+          ? t("Male voice")
+          : "";
+    if (!genderLabel || !suffixMatch) {
+      return t(displayName);
+    }
+    return [t(displayName.replace(genderSuffix, "")), genderLabel]
+      .filter(Boolean)
+      .join(" - ");
+  };
   const renderVoiceLabel = (item: any) => {
     if (item.plugin === "official-ai-voice-plugin") {
       return [
         item.provider,
-        item.isLimitedFree ? t("Limited free") : "",
+        item.isLimitedFree ? t("Free") : "",
         item.displayName || item.name,
         item.provider === "Azure" ? langToName(item.locale) : item.language,
         item.gender === "female" ? t("Female voice") : t("Male voice"),
@@ -464,9 +481,23 @@ const TextToSpeech = () => {
         .filter(Boolean)
         .join(" - ");
     }
-    return t(item.displayName || item.name);
+    return localizeVoiceGender(item, String(item.displayName || item.name));
   };
   const handleStartAudio = async () => {
+    // 扫描版 PDF 没有文字层，未转为纯文本前无法朗读，
+    // 提示用户先开启“将 PDF 转为文本”，避免朗读空内容
+    if (
+      isReadingRawPDF(currentBook) &&
+      currentBook.description?.indexOf("scanned") > -1
+    ) {
+      clearSpeechStartState();
+      toast(
+        t(
+          "Please use the Convert PDF to Text feature first, then start listening"
+        )
+      );
+      return;
+    }
     if (isAuthed && ConfigService.getReaderConfig("voiceEngine") !== "system") {
       toast.loading(t("Loading audio, please wait..."), {
         id: "tts-load",

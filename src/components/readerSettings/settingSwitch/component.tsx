@@ -6,6 +6,7 @@ import { readerSettingList } from "../../../constants/settingList";
 import toast from "react-hot-toast";
 import {
   isReadingRawPDF,
+  isRevertDirectionBook,
   isStartFromEvenSupported,
 } from "../../../utils/common";
 import BookUtil from "../../../utils/file/bookUtil";
@@ -36,11 +37,12 @@ const SettingSwitch = (props: SettingSwitchProps) => {
     isOrphanWidow: ConfigService.getReaderConfig("isOrphanWidow") === "yes",
     isKeepPDFBackground:
       ConfigService.getReaderConfig("isKeepPDFBackground") === "yes",
-    isAllowScript: ConfigService.getReaderConfig("isAllowScript") === "yes",
+    isAllowScript: ConfigService.getAllListConfig("allowScriptBooks").includes(
+      currentBook?.key
+    ),
     isShowTotalPage: ConfigService.getReaderConfig("isShowTotalPage") === "yes",
     isStartFromEven: ConfigService.getReaderConfig("isStartFromEven") === "yes",
-    isRevertDirection:
-      ConfigService.getReaderConfig("revertDirection") === "yes",
+    isRevertDirection: isRevertDirectionBook(currentBook?.key),
     isHideBackground:
       ConfigService.getReaderConfig("isHideBackground") === "yes",
     isHideFooter: ConfigService.getReaderConfig("isHideFooter") === "yes",
@@ -60,6 +62,11 @@ const SettingSwitch = (props: SettingSwitchProps) => {
       isSeperateStyle: ConfigService.getAllListConfig(
         "seperateStyleBooks"
       ).includes(currentBook?.key),
+      isAllowScript: ConfigService.getAllListConfig(
+        "allowScriptBooks"
+      ).includes(currentBook?.key),
+      // 从右往左翻页按书保存，切换书籍后重新读取当前书籍的开关状态
+      isRevertDirection: isRevertDirectionBook(currentBook?.key),
     }));
   }, [currentBook?.key]);
 
@@ -207,7 +214,20 @@ const SettingSwitch = (props: SettingSwitchProps) => {
                 handleShowBorder(!state.isShowPageBorder);
                 handleChange("isShowPageBorder");
               } else if (propName === "isAllowScript") {
-                handleChange(propName);
+                const next = !state.isAllowScript;
+                if (next) {
+                  ConfigService.setListConfig(
+                    currentBook.key,
+                    "allowScriptBooks"
+                  );
+                } else {
+                  ConfigService.deleteListConfig(
+                    currentBook.key,
+                    "allowScriptBooks"
+                  );
+                }
+                setState((prev) => ({ ...prev, isAllowScript: next }));
+                toast(t("Change successful"));
                 setTimeout(() => {
                   BookUtil.reloadBooks(currentBook);
                 }, 500);
@@ -217,10 +237,17 @@ const SettingSwitch = (props: SettingSwitchProps) => {
                   ...prev,
                   isRevertDirection: next,
                 }));
-                ConfigService.setReaderConfig(
-                  "revertDirection",
-                  next ? "yes" : "no"
-                );
+                if (next) {
+                  ConfigService.setListConfig(
+                    currentBook.key,
+                    "revertDirectionBooks"
+                  );
+                } else {
+                  ConfigService.deleteListConfig(
+                    currentBook.key,
+                    "revertDirectionBooks"
+                  );
+                }
                 toast(t("Change successful"));
                 setTimeout(async () => {
                   await renderBookFunc();

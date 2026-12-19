@@ -5999,6 +5999,33 @@ const builtinPluginCatalog: BuiltinPluginDefinition[] = [
     websiteUrl: "https://open.bigmodel.cn/",
   },
   {
+    key: "deepseek-tts-voice-plugin",
+    type: "voice",
+    displayName: "DeepSeek TTS",
+    icon: "speaker",
+    version: "1.0.0",
+    autoValue: "",
+    defaultConfig: {
+      apiKey: "",
+    },
+    langList: {},
+    voiceList: [],
+    name: {
+      en: "DeepSeek TTS (API Key)",
+      zhCN: "DeepSeek TTS (API Key)",
+    },
+    feature: {
+      en: "Use DeepSeek official TTS API and API Key",
+      zhCN: "使用 DeepSeek 的官方 TTS 接口和 API Key",
+    },
+    configuration: {
+      en: "Set your apiKey (DeepSeek API Key) in config",
+      zhCN: "修改 config 中的 apiKey 为自己的 DeepSeek API Key",
+    },
+    websiteName: "DeepSeek TTS API",
+    websiteUrl: "https://api-docs.deepseek.com/zh-cn/guides/tts/",
+  },
+  {
     key: "elevenlabs-tts-voice-plugin",
     type: "voice",
     displayName: "ElevenLabs TTS",
@@ -6083,7 +6110,7 @@ const builtinPluginCatalog: BuiltinPluginDefinition[] = [
   {
     key: "volcengine-tts-voice-plugin",
     type: "voice",
-    displayName: "豆包 TTS",
+    displayName: "豆包 TTS 2.0",
     icon: "speaker",
     version: "1.0.0",
     autoValue: "",
@@ -6094,19 +6121,47 @@ const builtinPluginCatalog: BuiltinPluginDefinition[] = [
     langList: {},
     voiceList: [],
     name: {
-      en: "豆包(火山引擎) TTS (API Key)",
-      zhCN: "豆包(火山引擎) TTS (API Key)",
+      en: "豆包(火山引擎) TTS 2.0 (API Key)",
+      zhCN: "豆包(火山引擎) TTS 2.0 (API Key)",
     },
     feature: {
-      en: "使用豆包 TTS 接口",
-      zhCN: "使用豆包 TTS 接口",
+      en: "使用豆包语音合成大模型 2.0 接口",
+      zhCN: "使用豆包语音合成大模型 2.0 接口",
     },
     configuration: {
-      en: "修改 config 中的 apiKey 为自己的豆包 TTS API Key",
-      zhCN: "修改 config 中的 apiKey 为自己的豆包 TTS API Key",
+      en: "修改 config 中的 apiKey 为自己的豆包 TTS API Key，resourceId 默认 seed-tts-2.0（声音复刻音色填 seed-icl-2.0）",
+      zhCN: "修改 config 中的 apiKey 为自己的豆包 TTS API Key，resourceId 默认 seed-tts-2.0（声音复刻音色填 seed-icl-2.0）",
     },
     websiteName: "大模型语音合成-火山引擎",
     websiteUrl: "https://www.volcengine.com/product/tts",
+  },
+  {
+    key: "volcengine-tts-3.0-voice-plugin",
+    type: "voice",
+    displayName: "豆包 TTS 3.0",
+    icon: "speaker",
+    version: "1.0.0",
+    autoValue: "",
+    defaultConfig: {
+      apiKey: "",
+      modelId: "doubao-seed-tts-3.0",
+    },
+    langList: {},
+    voiceList: [],
+    name: {
+      en: "豆包(火山引擎) TTS 3.0 (API Key)",
+      zhCN: "豆包(火山引擎) TTS 3.0 (API Key)",
+    },
+    feature: {
+      en: "使用豆包语音合成大模型 3.0 接口",
+      zhCN: "使用豆包语音合成大模型 3.0 接口",
+    },
+    configuration: {
+      en: "修改 config 中的 apiKey 为自己的豆包 TTS API Key，modelId 默认 doubao-seed-tts-3.0；需在控制台开通语音合成大模型 3.0 及对应音色",
+      zhCN: "修改 config 中的 apiKey 为自己的豆包 TTS API Key，modelId 默认 doubao-seed-tts-3.0；需在控制台开通语音合成大模型 3.0 及对应音色",
+    },
+    websiteName: "语音合成大模型 3.0-火山引擎",
+    websiteUrl: "https://docs.volcengine.com/docs/doubao-voice/seed-tts-3-0-intro",
   },
   {
     key: "multitts-voice-plugin",
@@ -6387,6 +6442,35 @@ const builtinPluginCatalog: BuiltinPluginDefinition[] = [
     websiteName: "SiliconFlow Chat Completions API",
     websiteUrl:
       "https://api-docs.siliconflow.cn/docs/api/chat-completions-post",
+  },
+  {
+    key: "deepseek-ocr-plugin",
+    type: "ocr",
+    displayName: "DeepSeek OCR",
+    icon: "ocr",
+    version: "1.0.0",
+    autoValue: "auto",
+    defaultConfig: {
+      apiKey: "",
+    },
+    langList: {
+      auto: "Automatic",
+    },
+    voiceList: [],
+    name: {
+      en: "DeepSeek OCR (API Key)",
+      zhCN: "DeepSeek OCR (API Key)",
+    },
+    feature: {
+      en: "Use DeepSeek official OCR API and API Key",
+      zhCN: "使用 DeepSeek 的官方 OCR 接口和 API Key",
+    },
+    configuration: {
+      en: "Set your apiKey (DeepSeek API Key) in config",
+      zhCN: "修改 config 中的 apiKey 为自己的 DeepSeek API Key",
+    },
+    websiteName: "DeepSeek OCR API",
+    websiteUrl: "https://api-docs.deepseek.com/zh-cn/guides/ocr/",
   },
   {
     key: "ocrspace-plugin",
@@ -6881,6 +6965,7 @@ const chineseOnlyPluginKeys = new Set([
   "qwen-tts-voice-plugin",
   "zhipu-tts-voice-plugin",
   "volcengine-tts-voice-plugin",
+  "volcengine-tts-3.0-voice-plugin",
   "baidu-ocr-general-plugin",
   "baidu-ocr-accurate-plugin",
   "tencent-ocr-general-plugin",
