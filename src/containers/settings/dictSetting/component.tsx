@@ -233,50 +233,28 @@ const DictSetting = () => {
             </div>
           ) : (
             dicts.map((dict) => (
-              <div
-                className="setting-dialog-new-title"
-                key={dict.id}
-                style={{
-                  marginLeft: "0px",
-                  marginRight: "0px",
-                  width: "calc(100% - 20px)",
-                }}
-              >
-                <span>
-                  <span className="setting-dialog-new-title-name">
-                    {dict.name}
-                  </span>
-                  <span
-                    className="setting-dialog-new-title-tag"
-                    style={{
-                      marginLeft: "10px",
-                      color: "#888",
-                      fontSize: "12px",
-                    }}
-                  >
-                    {[
-                      DICT_KIND_LABEL[dict.kind] || dict.kind,
-                      dict.wordCount
-                        ? `${dict.wordCount.toLocaleString()} ${t("Words")}`
-                        : "",
-                      dict.size ? formatSize(dict.size) : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                  {dict.unsupported && (
-                    <span
-                      className="setting-dialog-new-title-tag"
-                      style={{
-                        marginLeft: "10px",
-                        color: "#c0392b",
-                        fontSize: "12px",
-                      }}
-                    >
-                      <Trans>Unsupported</Trans>
+              <div className="dict-local-item" key={dict.id}>
+                <div className="dict-local-item-info">
+                  <div className="dict-local-item-name">{dict.name}</div>
+                  <div className="dict-local-item-meta">
+                    <span>
+                      {[
+                        DICT_KIND_LABEL[dict.kind] || dict.kind,
+                        dict.wordCount
+                          ? `${dict.wordCount.toLocaleString()} ${t("Words")}`
+                          : "",
+                        dict.size ? formatSize(dict.size) : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </span>
-                  )}
-                </span>
+                    {dict.unsupported && (
+                      <span className="dict-local-item-unsupported">
+                        <Trans>Unsupported</Trans>
+                      </span>
+                    )}
+                  </div>
+                </div>
                 <span
                   className="change-location-button"
                   onClick={() => handleDelete(dict)}
