@@ -1219,5 +1219,6 @@
   "Write in HTML": "Писане в HTML",
   "Priority support": "Приоритетна поддръжка",
   "Unlock Pro features on all Platform": "Отключете Pro функциите на всички платформи",
-  "No path found for this book": "Не е намерен път за тази книга"
+  "No path found for this book": "Не е намерен път за тази книга",
+  "Use system title bar for book window": "Използване на системната лента за заглавие за прозореца на книгата"
 }

@@ -1219,5 +1219,6 @@
   "Write in HTML": "HTML-இல் எழுது",
   "Priority support": "முன்னுரிமை ஆதரவு",
   "Unlock Pro features on all Platform": "அனைத்து தளங்களிலும் Pro அம்சங்களைத் திற",
-  "No path found for this book": "இந்தப் புத்தகத்திற்கான பாதை கிடைக்கவில்லை"
+  "No path found for this book": "இந்தப் புத்தகத்திற்கான பாதை கிடைக்கவில்லை",
+  "Use system title bar for book window": "புத்தக சாளரத்திற்கு அமைப்பின் தலைப்புப் பட்டையைப் பயன்படுத்தவும்"
 }

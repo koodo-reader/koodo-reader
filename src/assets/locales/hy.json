@@ -1219,5 +1219,6 @@
   "Write in HTML": "Գրել HTML-ով",
   "Priority support": "Առաջնահերթ աջակցություն",
   "Unlock Pro features on all Platform": "Բացեք Pro գործառույթները բոլոր հարթակներում",
-  "No path found for this book": "Այս գրքի ուղին չի գտնվել"
+  "No path found for this book": "Այս գրքի ուղին չի գտնվել",
+  "Use system title bar for book window": "Օգտագործել համակարգի վերնագրի տողը գրքի պատուհանի համար"
 }

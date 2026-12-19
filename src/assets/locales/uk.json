@@ -1219,5 +1219,6 @@
   "Write in HTML": "Писати в HTML",
   "Priority support": "Пріоритетна підтримка",
   "Unlock Pro features on all Platform": "Розблокуйте функції Pro на всіх платформах",
-  "No path found for this book": "Шлях до цієї книжки не знайдено"
+  "No path found for this book": "Шлях до цієї книжки не знайдено",
+  "Use system title bar for book window": "Використовувати системний рядок заголовка для вікна книги"
 }

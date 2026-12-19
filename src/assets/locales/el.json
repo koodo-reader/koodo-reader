@@ -1219,5 +1219,6 @@
   "Write in HTML": "Σύνταξη σε HTML",
   "Priority support": "Υποστήριξη προτεραιότητας",
   "Unlock Pro features on all Platform": "Ξεκλειδώστε τις λειτουργίες Pro σε όλες τις πλατφόρμες",
-  "No path found for this book": "Δεν βρέθηκε διαδρομή για αυτό το βιβλίο"
+  "No path found for this book": "Δεν βρέθηκε διαδρομή για αυτό το βιβλίο",
+  "Use system title bar for book window": "Χρήση γραμμής τίτλου συστήματος για το παράθυρο βιβλίου"
 }

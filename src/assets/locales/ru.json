@@ -1219,5 +1219,6 @@
   "Write in HTML": "Писать в HTML",
   "Priority support": "Приоритетная поддержка",
   "Unlock Pro features on all Platform": "Разблокируйте функции Pro на всех платформах",
-  "No path found for this book": "Путь к этой книге не найден"
+  "No path found for this book": "Путь к этой книге не найден",
+  "Use system title bar for book window": "Использовать системную строку заголовка для окна книги"
 }

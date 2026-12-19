@@ -1219,5 +1219,6 @@
   "Write in HTML": "HTML ile yaz",
   "Priority support": "Öncelikli destek",
   "Unlock Pro features on all Platform": "Pro özelliklerinin kilidini tüm platformlarda açın",
-  "No path found for this book": "Bu kitap için yol bulunamadı"
+  "No path found for this book": "Bu kitap için yol bulunamadı",
+  "Use system title bar for book window": "Kitap penceresi için sistem başlık çubuğunu kullan"
 }

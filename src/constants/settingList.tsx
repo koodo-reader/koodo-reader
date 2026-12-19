@@ -411,7 +411,7 @@ export const readingSettingList = [
   },
   {
     isElectron: true,
-    title: "Use system window title bar",
+    title: "Use system title bar for book window",
     desc: "Show the minimize, maximize and close buttons in the system title bar instead of the built-in immersive title bar. Applies to reading windows opened afterwards",
     propName: "isUseSystemTitleBar",
   },

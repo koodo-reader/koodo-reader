@@ -1219,5 +1219,6 @@
   "Write in HTML": "Escribir en HTML",
   "Priority support": "Soporte prioritario",
   "Unlock Pro features on all Platform": "Desbloquea las funciones Pro en todas las plataformas",
-  "No path found for this book": "No se ha encontrado una ruta para este libro"
+  "No path found for this book": "No se ha encontrado una ruta para este libro",
+  "Use system title bar for book window": "Usar la barra de título del sistema para la ventana del libro"
 }

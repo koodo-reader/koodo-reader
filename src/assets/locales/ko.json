@@ -1219,5 +1219,6 @@
   "Write in HTML": "HTML로 작성",
   "Priority support": "우선 지원",
   "Unlock Pro features on all Platform": "한 번 구매로 모든 플랫폼에서 사용",
-  "No path found for this book": "이 책의 경로를 찾을 수 없습니다"
+  "No path found for this book": "이 책의 경로를 찾을 수 없습니다",
+  "Use system title bar for book window": "책 창에 시스템 제목 표시줄 사용"
 }
