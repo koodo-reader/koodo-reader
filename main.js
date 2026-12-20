@@ -45,6 +45,9 @@ const {
   testProxyConnection,
 } = require("./src/utils/main/network-util");
 const {
+  createSystemProxyAgent,
+} = require("./src/utils/main/system-proxy-agent");
+const {
   backupToPath,
   restoreFromPath,
 } = require("./src/utils/main/backup-util");
@@ -529,9 +532,12 @@ const applyProxyToSession = async () => {
     // 未启用应用内代理时，跟随操作系统代理（与浏览器行为一致）。
     // 此前强制 direct 会绕过系统代理（如 Clash/v2rayN 等），导致 Electron 端
     // 直连 OCR 的 wasm/模型等境外 CDN 不可达（网页端走系统代理所以正常）。
+    // 主进程 Node 的 http/https/axios 请求同样按 session.resolveProxy
+    // 的解析结果走系统代理。
     await defaultSession.setProxy({ mode: "system" });
-    https.globalAgent = new https.Agent();
-    http.globalAgent = new http.Agent();
+    const systemProxyAgent = createSystemProxyAgent(defaultSession);
+    https.globalAgent = systemProxyAgent;
+    http.globalAgent = systemProxyAgent;
     return;
   }
   const proxyUrl = buildProxyUrl(config);

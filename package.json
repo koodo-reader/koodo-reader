@@ -20,6 +20,7 @@
     "@aws-sdk/client-s3": "3.564.0",
     "@mozilla/readability": "^0.6.0",
     "@web-ppt/core": "0.4.5",
+    "agent-base": "^7.1.2",
     "axios": "0.31.1",
     "basic-ftp": "5.3.1",
     "better-sqlite3": "^13.0.3",
@@ -123,7 +124,7 @@
   "build": {
     "appId": "xyz.960960.koodo",
     "productName": "Koodo Reader",
-    "copyright": "Copyright (c) 2020-2025 ${author}",
+    "copyright": "Copyright (c) 2020-2026 ${author}",
     "files": [
       "build/**/*",
       "node_modules/**/*",
