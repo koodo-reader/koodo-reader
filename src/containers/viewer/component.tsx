@@ -73,6 +73,7 @@ import type { PluginConfig } from "../../utils/plugins/types";
 import { useAppStore } from "../../store/useAppStore";
 
 import BookModel from "../../models/Book";
+import type PluginModel from "../../models/Plugin";
 
 export interface ViewerProps {
   book: BookModel;
@@ -386,8 +387,17 @@ const Viewer = (props: ViewerProps) => {
         rawOcrEngine !== "tesseract" &&
         rawOcrEngine !== "paddle");
     if (isOcrPluginEngine) {
-      const record = await DatabaseService.getRecord(rawOcrEngine, "plugins");
-      const plugin = record ? await resolveStoredPlugin(record) : undefined;
+      let plugin: PluginModel | undefined;
+      try {
+        const record = await DatabaseService.getRecord(
+          rawOcrEngine,
+          "plugins"
+        );
+        plugin = record ? await resolveStoredPlugin(record) : undefined;
+      } catch (error) {
+        // 插件表查询/解析失败不能中断整本书的渲染，按未安装插件回退
+        console.error("Failed to load OCR plugin:", error);
+      }
       const ocr =
         builtinOcr ??
         (plugin && plugin.type === "ocr" && isCustomRendererPlugin(plugin)

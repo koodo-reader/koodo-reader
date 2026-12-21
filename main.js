@@ -1704,10 +1704,12 @@ const createMainWin = () => {
     } else {
       result = row[executeType]();
     }
+    const convertRecord = (record) =>
+      record == null ? record : SqlStatement.sqliteToJson[dbName](record);
     if (executeType === "all") {
-      return result.map((item) => SqlStatement.sqliteToJson[dbName](item));
+      return (Array.isArray(result) ? result : []).map(convertRecord);
     } else if (executeType === "get") {
-      return SqlStatement.sqliteToJson[dbName](result);
+      return convertRecord(result);
     } else {
       return result;
     }
