@@ -61,9 +61,14 @@ export const recognize: OCRPlugin = async (imageBase64, axios, config) => {
       throw new Error(data.error.message || "DeepSeek OCR request failed");
     }
 
-    const pages: DeepseekOcrPage[] = Array.isArray(data?.pages)
-      ? data.pages
-      : [];
+    // 正常响应一定包含 pages 数组；缺失 pages 视为异常响应，
+    // 避免把服务端异常当作空白页结果
+    if (!Array.isArray(data?.pages)) {
+      throw new Error("DeepSeek OCR returned no pages");
+    }
+    const pages: DeepseekOcrPage[] = data.pages;
+    // 空白页也会返回 pages 条目，只是 text 为空；这属于正常识别结果，
+    // 返回空字符串让上层渲染空白页
     return normalizeOcrText(
       pages
         .map((page) => stripLayoutMarkers(String(page?.text || "")))

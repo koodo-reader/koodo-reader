@@ -37,4 +37,33 @@ describe("DeepSeek OCR plugin", () => {
       )
     ).rejects.toThrow("Missing DeepSeek apiKey");
   });
+
+  it("returns empty text for a blank page instead of failing", async () => {
+    const post = vi.fn().mockResolvedValue({
+      data: { pages: [{ index: 0, text: "", finish_reason: "stop" }] },
+    });
+    const image = `data:image/png;base64,${Buffer.from("image").toString("base64")}`;
+
+    await expect(
+      recognize(image, { post } as never, { apiKey: "test-key" })
+    ).resolves.toBe("");
+  });
+
+  it("returns empty text when pages is empty", async () => {
+    const post = vi.fn().mockResolvedValue({ data: { pages: [] } });
+    const image = `data:image/png;base64,${Buffer.from("image").toString("base64")}`;
+
+    await expect(
+      recognize(image, { post } as never, { apiKey: "test-key" })
+    ).resolves.toBe("");
+  });
+
+  it("rejects responses without pages", async () => {
+    const post = vi.fn().mockResolvedValue({ data: { page_count: 0 } });
+    const image = `data:image/png;base64,${Buffer.from("image").toString("base64")}`;
+
+    await expect(
+      recognize(image, { post } as never, { apiKey: "test-key" })
+    ).rejects.toThrow("DeepSeek OCR returned no pages");
+  });
 });
