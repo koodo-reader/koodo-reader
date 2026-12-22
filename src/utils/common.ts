@@ -226,6 +226,7 @@ export const confirmBrowserStorageWarningAsync = async (
   ) {
     return true;
   }
+  await sleep(1000);
   const message =
     "Your data is stored in the browser cache and may be cleared by the system at any time. To reduce the risk of data loss, please download the desktop app, or switch to a Chromium-based browser such as Chrome or Edge and save your data in a local folder.";
   if (isChoosingBrowserStorage) {
