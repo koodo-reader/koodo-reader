@@ -727,7 +727,7 @@ const AccountSetting = () => {
             <Trans>
               {isAuthed ? "Server region" : "Select server region"}
             </Trans>
-            {ConfigService.getReaderConfig("lang").startsWith("zh") && (
+            {(ConfigService.getReaderConfig("lang") || "").startsWith("zh") && (
               <span
                 style={{
                   textDecoration: "underline",
@@ -847,13 +847,18 @@ const AccountSetting = () => {
             }}
           >
             {t(
-              "7-day free trial upon registration, then billed $4.99 per Year"
+              "7-day free trial upon registration, then billed $4.99/year"
             )}
           </div>
           <div
             className="account-login-tips"
             onClick={() => {
-              openInBrowser(getWebsiteUrl() + getWebsiteLang() + "/pricing");
+              openInBrowser(
+                getWebsiteUrl() +
+                  getWebsiteLang() +
+                  "/pricing?region=" +
+                  getServerRegion()
+              );
             }}
             style={{
               marginTop: "10px",
@@ -1086,7 +1091,12 @@ const AccountSetting = () => {
         <div
           onClick={async () => {
             if (!isAuthed) {
-              openInBrowser(getWebsiteUrl() + getWebsiteLang() + "/pricing");
+              openInBrowser(
+                getWebsiteUrl() +
+                  getWebsiteLang() +
+                  "/pricing?region=" +
+                  getServerRegion()
+              );
               return;
             }
             let response = await getTempToken();
@@ -1099,7 +1109,9 @@ const AccountSetting = () => {
                   "/pricing?temp_token=" +
                   tempToken +
                   "&device_uuid=" +
-                  deviceUuid
+                  deviceUuid +
+                  "&region=" +
+                  getServerRegion()
               );
             } else if (response.code === 401) {
               handleFetchAuthed();

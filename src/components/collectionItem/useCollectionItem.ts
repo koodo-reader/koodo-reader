@@ -11,6 +11,11 @@ import {
   filterNonCollectionKeys,
   getMovedFromSuffix,
 } from "../../utils/reader/bookDrag";
+import {
+  getCollectionPercentage,
+  isCollectionFavorite,
+  isTopKey,
+} from "../../utils/reader/bookConfigCache";
 
 const collectionUtil = new CollectionUtil(ConfigService);
 
@@ -20,7 +25,8 @@ export interface CollectionItemSharedProps {
   isSelectBook: boolean;
   isSelected: boolean;
   selectedBooks: string[];
-  allBooks?: { key: string }[];
+  // 只给 shift 连选用，用 ref 传：数组引用变化不能让整张列表重渲染
+  allBooksRef?: { current: { key: string }[] };
   bookIndex?: number;
   handleReadingBook: (book: BookModel) => void;
   handleSelectBook: (isSelectBook: boolean) => void;
@@ -36,7 +42,7 @@ export function useCollectionItem(props: CollectionItemSharedProps) {
     isSelectBook,
     isSelected,
     selectedBooks,
-    allBooks,
+    allBooksRef,
     bookIndex,
     handleReadingBook,
     handleSelectBook,
@@ -56,9 +62,10 @@ export function useCollectionItem(props: CollectionItemSharedProps) {
     [collection.key, collection.name]
   );
 
-  const percentage = collectionUtil.getCollectionPercentage(collection);
+  const percentage = getCollectionPercentage(collection);
 
   const handleShiftSelect = useCallback(() => {
+    const allBooks = allBooksRef?.current;
     if (!allBooks || bookIndex === undefined) return;
     let firstSelectedIndex = -1;
     let lastSelectedIndex = -1;
@@ -90,7 +97,7 @@ export function useCollectionItem(props: CollectionItemSharedProps) {
       handleSelectedBooks(merged);
     }
   }, [
-    allBooks,
+    allBooksRef,
     bookIndex,
     selectedBooks,
     isSelectBook,
@@ -172,13 +179,11 @@ export function useCollectionItem(props: CollectionItemSharedProps) {
   );
 
   const isFavoriteBook = useCallback((): boolean => {
-    return collectionUtil.isCollectionFavorite(collection);
+    return isCollectionFavorite(collection);
   }, [collection]);
 
   const isTopBook = useCallback((): boolean => {
-    return (
-      ConfigService.getAllListConfig("topBooks").indexOf(collection.key) > -1
-    );
+    return isTopKey(collection.key);
   }, [collection.key]);
 
   const handleBookDragStart = useCallback(

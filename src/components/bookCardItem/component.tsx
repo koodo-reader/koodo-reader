@@ -19,7 +19,7 @@ export interface BookCardProps {
   book: BookModel;
   isSelected?: boolean;
   cardScale?: number;
-  allBooks?: BookModel[];
+  allBooksRef?: { current: BookModel[] };
   bookIndex?: number;
 }
 
@@ -298,4 +298,4 @@ const BookCardItem: React.FC<BookCardProps> = (props) => {
   );
 };
 
-export default BookCardItem;
+export default React.memo(BookCardItem);

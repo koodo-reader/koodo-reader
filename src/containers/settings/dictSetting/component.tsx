@@ -21,6 +21,12 @@ const DICT_KIND_LABEL: Record<string, string> = {
   unknown: "?",
 };
 
+const formatSize = (bytes: number): string => {
+  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${bytes} B`;
+};
+
 export interface SettingInfoState {
   dicts: DictMeta[];
   isLoading: boolean;
@@ -59,8 +65,14 @@ const DictSetting = () => {
   const handleImportClick = async () => {
     if (isElectron) {
       const confirmed = await vexComfirmAsync(
-        t(
-          "Different dictionary formats need different files, please select the files that match your format:\nMDict: select the .mdx file, optionally together with its .mdd and .css files\nStarDict: select the .ifo, .idx and .dict files (compressed .dict.dz or .idx.gz variants also work), optionally with .syn\nDICT: select the .index and .dict files (or .dict.dz)\nSlob: select the single .slob file\nBGL: select the single .bgl file"
+        (
+          t(
+            "Different dictionary formats need different files, please select the files that match your format:\nMDict: select the .mdx file, optionally together with its .mdd and .css files\nStarDict: select the .ifo, .idx and .dict files (compressed .dict.dz or .idx.gz variants also work), optionally with .syn\nDICT: select the .index and .dict files (or .dict.dz)\nSlob: select the single .slob file\nBGL: select the single .bgl file"
+          ) +
+          "\n" +
+          t(
+            "For MDict, the images (png, jpg, gif, svg, webp) stored next to the .mdx can be selected as well, they are used for the entry icons"
+          )
         ).replace(/\n/g, "<br>"),
         "Continue",
         "Cancel"
@@ -75,9 +87,13 @@ const DictSetting = () => {
       const result = await DictUtil.importDictionaries(filePaths);
       loadDicts();
       handleFetchPlugins();
+      const duplicates = result.duplicates || [];
+      if (duplicates.length) {
+        toast.success(`${t("Already imported")}: ${duplicates.join(", ")}`);
+      }
       if (result.ok) {
         toast.success(t("Import successful"));
-      } else {
+      } else if (!duplicates.length) {
         toast.error(t("Import failed"));
       }
     } catch (err) {
@@ -217,42 +233,28 @@ const DictSetting = () => {
             </div>
           ) : (
             dicts.map((dict) => (
-              <div
-                className="setting-dialog-new-title"
-                key={dict.id}
-                style={{
-                  marginLeft: "0px",
-                  marginRight: "0px",
-                  width: "calc(100% - 20px)",
-                }}
-              >
-                <span>
-                  <span className="setting-dialog-new-title-name">
-                    {dict.name}
-                  </span>
-                  <span
-                    className="setting-dialog-new-title-tag"
-                    style={{
-                      marginLeft: "10px",
-                      color: "#888",
-                      fontSize: "12px",
-                    }}
-                  >
-                    {DICT_KIND_LABEL[dict.kind] || dict.kind}
-                  </span>
-                  {dict.unsupported && (
-                    <span
-                      className="setting-dialog-new-title-tag"
-                      style={{
-                        marginLeft: "10px",
-                        color: "#c0392b",
-                        fontSize: "12px",
-                      }}
-                    >
-                      <Trans>Unsupported</Trans>
+              <div className="dict-local-item" key={dict.id}>
+                <div className="dict-local-item-info">
+                  <div className="dict-local-item-name">{dict.name}</div>
+                  <div className="dict-local-item-meta">
+                    <span>
+                      {[
+                        DICT_KIND_LABEL[dict.kind] || dict.kind,
+                        dict.wordCount
+                          ? `${dict.wordCount.toLocaleString()} ${t("Words")}`
+                          : "",
+                        dict.size ? formatSize(dict.size) : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </span>
-                  )}
-                </span>
+                    {dict.unsupported && (
+                      <span className="dict-local-item-unsupported">
+                        <Trans>Unsupported</Trans>
+                      </span>
+                    )}
+                  </div>
+                </div>
                 <span
                   className="change-location-button"
                   onClick={() => handleDelete(dict)}

@@ -15,6 +15,10 @@ import toast from "react-hot-toast";
 import i18n from "../../i18n";
 import Note from "../../models/Note";
 
+// 仅供当前设备使用的配置：备份、快照和恢复时一律跳过，
+// 避免图书内脚本执行权限等敏感开关随图书库迁移到其他设备
+export const BACKUP_SKIP_CONFIG_KEYS = ["allowScriptBooks"];
+
 class ConfigUtil {
   public static syncData: any = {};
   public static updateData: any = {};
@@ -26,11 +30,14 @@ class ConfigUtil {
         return;
       }
       let tokenConfig = await getCloudConfig(service);
+      // 下载流不能直接写正式文件：写流还没结束时被另一个写者截断覆盖，
+      // 会留下“前一个版本 + 后一个版本尾巴”的拼接损坏
       let result = await ipcRenderer.invoke("cloud-download", {
         ...tokenConfig,
         fileName: type + ".json",
         service: service,
         type: "config",
+        isTemp: true,
         storagePath: getStorageLocation(),
       });
       if (!result) {
@@ -38,13 +45,14 @@ class ConfigUtil {
         return "{}";
       }
       let fs = window.electronAPI.fs;
-      if (!fs.existsSync(getStorageLocation() + "/config/" + type + ".json")) {
+      let configDir = getStorageLocation() + "/config";
+      let tempPath = configDir + "/temp-" + type + ".json";
+      if (!fs.existsSync(tempPath)) {
         return "{}";
       }
-      let configStr = fs.readFileSync(
-        getStorageLocation() + "/config/" + type + ".json",
-        "utf-8"
-      );
+      let configStr = fs.readFileSync(tempPath, "utf-8");
+      // 下载完成后再原子替换，读取方（JSON.parse / 上传）永远看到完整文件
+      fs.renameSync(tempPath, configDir + "/" + type + ".json");
       return configStr;
     } else {
       let syncUtil = await SyncService.getSyncUtil();
@@ -524,10 +532,12 @@ class ConfigUtil {
         "customBackgrounds",
         "customFonts",
         "customDicts",
-        "bookCollection",
       ];
       for (let i = 0; i < configList.length; i++) {
         let item = configList[i];
+        if (BACKUP_SKIP_CONFIG_KEYS.includes(item)) {
+          continue;
+        }
         if (ConfigService.getItem(item)) {
           config[item] = ConfigService.getItem(item);
         }

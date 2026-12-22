@@ -24,6 +24,7 @@ export interface SettingInfoState {
   isOverwriteBackground: boolean;
   isAutoFullscreen: boolean;
   isAutoMaximize: boolean;
+  isUseSystemTitleBar: boolean;
 }
 
 declare var window: any;
@@ -42,6 +43,8 @@ const ReadingSetting = () => {
     isAutoFullscreen:
       ConfigService.getReaderConfig("isAutoFullscreen") === "yes",
     isAutoMaximize: ConfigService.getReaderConfig("isAutoMaximize") === "yes",
+    isUseSystemTitleBar:
+      ConfigService.getReaderConfig("isUseSystemTitleBar") === "yes",
     isOpenBook: ConfigService.getReaderConfig("isOpenBook") === "yes",
     isDisablePopup: ConfigService.getReaderConfig("isDisablePopup") === "yes",
     isManualScroll: ConfigService.getReaderConfig("isManualScroll") === "yes",
@@ -100,6 +103,14 @@ const ReadingSetting = () => {
     handleToggleSetting("isOpenInMain");
   };
 
+  const handleSystemTitleBar = () => {
+    const ipcRenderer = window.electronAPI;
+    ipcRenderer.invoke("set-system-title-bar", {
+      isUseSystemTitleBar: state.isUseSystemTitleBar ? "no" : "yes",
+    });
+    handleToggleSetting("isUseSystemTitleBar");
+  };
+
   const renderSwitchOption = (optionList: any[]) => {
     return optionList.map((item) => {
       return (
@@ -118,6 +129,9 @@ const ReadingSetting = () => {
                   break;
                 case "isOpenInMain":
                   handleOpenInMain();
+                  break;
+                case "isUseSystemTitleBar":
+                  handleSystemTitleBar();
                   break;
                 default:
                   handleToggleSetting(item.propName);

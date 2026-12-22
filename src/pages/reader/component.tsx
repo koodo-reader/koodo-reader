@@ -31,11 +31,17 @@ import {
 } from "../../utils/reader/discordRPC";
 import SupportDialog from "../../components/dialogs/supportDialog";
 import ReaderTopToolbar from "../../components/readerTopToolbar";
-import { READING_PANEL_TOGGLE_EVENT } from "../../utils/reader/mouseEvent";
 import {
+  READER_DIALOG_CLOSE_EVENT,
+  READING_PANEL_TOGGLE_EVENT,
+} from "../../utils/reader/mouseEvent";
+import {
+  bindNativeSelectGuard,
   getAutoReaderMode,
   isPaginatedBook,
   POPUP_BOX_MODES,
+  resetNativeSelectGuard,
+  shouldKeepSettingDialogOpen,
   throttle,
 } from "../../utils/common";
 import { getOuterDoc } from "../../utils/reader/docUtil";
@@ -323,6 +329,7 @@ const Reader = () => {
     }
   };
   const closeSettingDialogs = () => {
+    resetNativeSelectGuard();
     propsRef.current.handleScalePageDialog(false);
     propsRef.current.handleConvertDialog(false);
     propsRef.current.handlePdfCropDialog(false);
@@ -394,6 +401,9 @@ const Reader = () => {
       window.requestAnimationFrame(updateSettingDialogPosition);
     },
     onMouseLeave: () => {
+      // 原生下拉列表打开时页面收不到鼠标事件，此时的 mouseleave 并非用户
+      // 要离开弹窗，不能据此关闭
+      if (shouldKeepSettingDialogOpen()) return;
       window.setTimeout(() => {
         if (!document.querySelector(`${dialogSelector}:hover`)) {
           handleDialog(false);
@@ -523,6 +533,15 @@ const Reader = () => {
         ConfigService.setReaderConfig("isFinishWebReading", "yes");
       }
     });
+    // 点击书籍内容时关闭顶栏正在展示的设置弹窗
+    const handleReaderDialogClose = () => {
+      closeSettingDialogs();
+    };
+    window.addEventListener(
+      READER_DIALOG_CLOSE_EVENT,
+      handleReaderDialogClose
+    );
+    const unbindNativeSelectGuard = bindNativeSelectGuard();
     let latestPointerY: number | null = null;
     const updateQuickButtons = () => {
       if (latestPointerY === null) return;
@@ -590,6 +609,11 @@ const Reader = () => {
         READING_PANEL_TOGGLE_EVENT,
         handleReadingPanelToggle
       );
+      window.removeEventListener(
+        READER_DIALOG_CLOSE_EVENT,
+        handleReaderDialogClose
+      );
+      unbindNativeSelectGuard();
       window.removeEventListener("resize", updateSettingDialogPosition);
       if (hideQuickButtonsTimerRef.current) {
         clearTimeout(hideQuickButtonsTimerRef.current);

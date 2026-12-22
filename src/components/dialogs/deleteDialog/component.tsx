@@ -124,6 +124,8 @@ const DeleteDialog = (props: DeleteDialogProps) => {
       return;
     }
     deleteKeyFromShelf(currentBook.key);
+    // 只改了 shelfList 配置，books 引用不变；不刷新的话列表缓存不会失效
+    handleFetchBooks();
   };
 
   const deleteBook = (key: string, format: string) => {
@@ -137,20 +139,24 @@ const DeleteDialog = (props: DeleteDialogProps) => {
         ConfigService.getReaderConfig("isDeleteOriginal") === "yes" &&
         isElectron
       ) {
-        let fullBook = await DatabaseService.getRecord(key, "books");
-        if (fullBook) {
-          const fs = window.electronAPI.fs;
-          let bookPath = fullBook.path;
-          if (fs.existsSync(bookPath)) {
-            fs.unlinkSync(bookPath);
+        // 原始文件删除是尽力而为的操作，失败不能阻断后面的删除流程
+        try {
+          let fullBook = await DatabaseService.getRecord(key, "books");
+          if (fullBook) {
+            const fs = window.electronAPI.fs;
+            let bookPath = fullBook.path;
+            if (fs.existsSync(bookPath)) {
+              fs.unlinkSync(bookPath);
+            }
           }
+        } catch (error) {
+          console.error("delete original file error:", error);
         }
       }
       DatabaseService.deleteRecord(key, "books")
         .then(async () => {
-          await BookUtil.deleteBook(key, format);
-          await CoverUtil.deleteCover(key);
-          await BookUtil.deleteBook("cache-" + key, "zip");
+          // 元数据先于文件清理：书籍记录已经删除，之后任何一步失败都会
+          // 留下指向已不存在书籍的书架、收藏、最近阅读等残留
           ConfigService.deleteListConfig(key, "favoriteBooks");
           ConfigService.deleteListConfig(key, "deletedBooks");
           ConfigService.deleteFromAllMapConfig(key, "shelfList");
@@ -159,6 +165,14 @@ const DeleteDialog = (props: DeleteDialogProps) => {
           ConfigService.deleteObjectConfig(key, "pdfCrop");
           ConfigService.deleteObjectConfig(key, "readingTime");
           collectionUtil.removeBooksFromAllCollections([key]);
+          // 书籍文件、封面和缓存属于尽力而为的操作，失败只告警
+          try {
+            await BookUtil.deleteBook(key, format);
+            await CoverUtil.deleteCover(key);
+            await BookUtil.deleteBook("cache-" + key, "zip");
+          } catch (error) {
+            console.error("delete book file error:", error);
+          }
           await DatabaseService.deleteRecordsByBookKey(key, "bookmarks");
           await DatabaseService.deleteRecordsByBookKey(key, "notes");
           resolve();
@@ -183,8 +197,13 @@ const DeleteDialog = (props: DeleteDialogProps) => {
         keyArr[i],
         "books"
       );
-      let format = deletedBook?.format.toLowerCase();
-      await deleteBook(keyArr[i], format || "epub");
+      let format = deletedBook?.format?.toLowerCase();
+      // 单本书失败不能中断整批，否则剩下的书会一直留在回收站和书架里
+      try {
+        await deleteBook(keyArr[i], format || "epub");
+      } catch (error) {
+        console.error("delete book error:", error);
+      }
     }
     await handleFetchBooks();
     if (useAppStore.getState().manager.books.length === 0) {
@@ -199,7 +218,7 @@ const DeleteDialog = (props: DeleteDialogProps) => {
       id: "delete-books",
     });
     const deletedBook = await DatabaseService.getRecord(key, "books");
-    let format = deletedBook?.format.toLowerCase();
+    let format = deletedBook?.format?.toLowerCase();
     await deleteBook(key, format || "epub");
     await handleFetchBooks();
     if (useAppStore.getState().manager.books.length === 0) {

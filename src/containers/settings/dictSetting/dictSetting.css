@@ -2,6 +2,51 @@
   margin: 10px 25px 60px 25px;
 }
 
+.dict-local-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: calc(100% - 20px);
+  margin: 5px 0;
+}
+
+.dict-local-item-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dict-local-item-name {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dict-local-item-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #888;
+}
+
+.dict-local-item-unsupported {
+  color: #c0392b;
+}
+
+.dict-local-item .change-location-button {
+  flex-shrink: 0;
+  margin-top: 0;
+}
+
 .dict-setting-empty {
   margin: 20px 30px;
   color: #888;

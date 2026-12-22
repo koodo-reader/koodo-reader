@@ -236,6 +236,12 @@ const SELECTION_SHORTCUT_OPTIONS: Array<{
 
 export const READING_PANEL_TOGGLE_EVENT = "koodo-reading-panel-toggle";
 
+export const READER_DIALOG_CLOSE_EVENT = "koodo-reader-dialog-close";
+
+export const closeReaderDialogs = () => {
+  window.dispatchEvent(new Event(READER_DIALOG_CLOSE_EVENT));
+};
+
 export const openReadingPanel = (position: "left" | "right") => {
   const panel = document.querySelector(`.${position}-panel`);
   if (!panel) return;

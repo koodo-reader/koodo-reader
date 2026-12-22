@@ -1,7 +1,7 @@
 {
   "name": "koodo-reader",
   "main": "main.js",
-  "version": "2.4.9",
+  "version": "2.5.1",
   "description": "Koodo Reader is a cross-platform ebook reader",
   "author": {
     "name": "App by Troye",
@@ -20,6 +20,7 @@
     "@aws-sdk/client-s3": "3.564.0",
     "@mozilla/readability": "^0.6.0",
     "@web-ppt/core": "0.4.5",
+    "agent-base": "^7.1.2",
     "axios": "0.31.1",
     "basic-ftp": "5.3.1",
     "better-sqlite3": "^13.0.3",
@@ -123,7 +124,7 @@
   "build": {
     "appId": "xyz.960960.koodo",
     "productName": "Koodo Reader",
-    "copyright": "Copyright (c) 2020-2025 ${author}",
+    "copyright": "Copyright (c) 2020-2026 ${author}",
     "files": [
       "build/**/*",
       "node_modules/**/*",
@@ -135,6 +136,38 @@
       "src/utils/main/**/*.js",
       "preload.js",
       "chat-preload.js"
+    ],
+    "asarUnpack": [
+      "src/utils/plugins/main/voice/customVoiceWorker.js",
+      "node_modules/asynckit/**",
+      "node_modules/axios/**",
+      "node_modules/call-bind/**",
+      "node_modules/call-bind-apply-helpers/**",
+      "node_modules/combined-stream/**",
+      "node_modules/delayed-stream/**",
+      "node_modules/dunder-proto/**",
+      "node_modules/es-define-property/**",
+      "node_modules/es-errors/**",
+      "node_modules/es-object-atoms/**",
+      "node_modules/es-set-tostringtag/**",
+      "node_modules/follow-redirects/**",
+      "node_modules/form-data/**",
+      "node_modules/function-bind/**",
+      "node_modules/get-intrinsic/**",
+      "node_modules/get-proto/**",
+      "node_modules/gopd/**",
+      "node_modules/has/**",
+      "node_modules/has-symbols/**",
+      "node_modules/has-tostringtag/**",
+      "node_modules/hasown/**",
+      "node_modules/math-intrinsics/**",
+      "node_modules/mime-db/**",
+      "node_modules/mime-types/**",
+      "node_modules/object-inspect/**",
+      "node_modules/proxy-from-env/**",
+      "node_modules/qs/**",
+      "node_modules/side-channel/**",
+      "node_modules/uuid/**"
     ],
     "extraResources": [
       {
@@ -226,6 +259,12 @@
         "ext": "chm",
         "role": "Viewer",
         "mimeType": "application/vnd.ms-htmlhelp"
+      },
+      {
+        "ext": "umd",
+        "icon": "assets/icons/fb2",
+        "role": "Viewer",
+        "mimeType": "application/x-umd"
       },
       {
         "ext": "kdz",

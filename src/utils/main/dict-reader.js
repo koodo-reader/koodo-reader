@@ -15,17 +15,32 @@
 
 "use strict";
 
+const crypto = require("crypto");
 const fs = require("fs");
 const fsp = require("fs/promises");
 const path = require("path");
 const { Inflate, gunzipSync, inflateSync, unzlibSync } = require("fflate");
 const { MDX, MDD } = require("js-mdict");
+const { decodeOggSpeexToWav } = require("./speex");
 
 const DICT_FOLDER = "dict";
 const MAX_WORD_LENGTH = 256;
 const MAX_READER_CACHE = 5;
 const MAX_CHUNK_CACHE = 16;
 const TEXT_DECODER = new TextDecoder("utf-8");
+const IMAGE_EXTENSIONS = [
+  "png",
+  "jpg",
+  "jpeg",
+  "gif",
+  "svg",
+  "webp",
+  "bmp",
+  "ico",
+];
+// Resources larger than this are left alone instead of being inlined.
+const MAX_SIDECAR_BYTES = 4 * 1024 * 1024;
+const MAX_STYLESHEET_BYTES = 2 * 1024 * 1024;
 
 /* -------------------------------------------------------------------------- */
 /* Generic helpers                                                             */
@@ -76,12 +91,20 @@ const textToHtml = (value) =>
     .replace(/\r\n?/g, "\n")
     .replace(/\n/g, "<br>");
 
+// A browser closes rawtext elements on `</style` followed by whitespace, `/`
+// or `>` (e.g. `</style >`, `</style foo>`). Match every spec-valid end tag so
+// those variants cannot leave an unscoped stylesheet in an entry.
+const STYLE_ELEMENT_RE =
+  /<style(?=[\s/>])[^>]*>([\s\S]*?)<\/style(?=[\s/>])[^>]*>/gi;
+const UNCLOSED_STYLE_RE = /<style(?=[\s/>])[^>]*>[\s\S]*$/gi;
+
 const stripUnsafeHtml = (value) =>
   String(value || "")
     .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/<style[\s\S]*?<\/style>/gi, "")
     .replace(/<link\b[^>]*rel=["']?stylesheet[^>]*>/gi, "")
-    .replace(/\u0000+/g, "");
+    .replace(/\u0000+/g, "")
+    .replace(STYLE_ELEMENT_RE, "")
+    .replace(UNCLOSED_STYLE_RE, "");
 
 const TRAILING_PUNCT_RE = /[\s\p{P}\p{S}]+$/u;
 
@@ -891,106 +914,121 @@ const setMddResource = (key, value) => {
   }
 };
 
-const MAX_MDX_BLOCK_CACHE = 8;
+const MAX_LAZY_BLOCK_CACHE = 8;
 
 const compareCodeUnits = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
+ * Lazy key-block access shared by `LazyMdx` and `LazyMdd`.
+ *
  * js-mdict parses every key block eagerly when it loads a file, which for a
  * large dictionary (ECDICT: 3.4M entries) blocks the main process for ~15s and
- * keeps ~900MB of keys in memory. The key block index already stores the first
- * and last key of every block, and the file orders keys by `strip()`-normalized
- * text, so we skip that eager parse and decode only the block we look up in.
+ * keeps ~900MB of keys in memory; the same parse for an `.mdd` resource bundle
+ * costs ~180ms and 25MB for the Oxford bundle and ~400ms / 50MB for TLD. The
+ * key block index already stores the first and last key of every block, and the
+ * file orders keys by `strip()`-normalized text, so we skip that eager parse
+ * and decode only the block a lookup lands in.
  */
-class LazyMdx extends MDX {
-  _readKeyBlocks() {
-    if (typeof this._keyBlockInfoEndOffset !== "number") {
-      // js-mdict internals changed: fall back to the eager parse.
-      return super._readKeyBlocks();
+const withLazyKeyBlocks = (Base) =>
+  class extends Base {
+    _readKeyBlocks() {
+      if (typeof this._keyBlockInfoEndOffset !== "number") {
+        // js-mdict internals changed: fall back to the eager parse.
+        return super._readKeyBlocks();
+      }
+      if (!this.hasMonotonicBlockLastKeys()) {
+        // The block index assumes normalized last keys are sorted; some files
+        // store blocks in a different order, so parse eagerly for correctness.
+        return super._readKeyBlocks();
+      }
+      // Skipped on purpose; see the comment above.
+      this._keyBlockStartOffset = this._keyBlockInfoEndOffset;
     }
-    if (!this.hasMonotonicBlockLastKeys()) {
-      // The block index assumes normalized last keys are sorted; some files
-      // store blocks in a different order, so parse eagerly for correctness.
-      return super._readKeyBlocks();
+
+    normalizeKey(key) {
+      return this.strip(String(key || "").replace(/\u0000+$/, ""));
     }
-    // Skipped on purpose; see the class comment above.
-    this._keyBlockStartOffset = this._keyBlockInfoEndOffset;
-  }
 
-  normalizeKey(key) {
-    return this.strip(String(key || "").replace(/\u0000+$/, ""));
-  }
+    getBlockLastKeys() {
+      if (!this._blockLastKeys) {
+        this._blockLastKeys = this.keyInfoList.map((info) =>
+          this.normalizeKey(info.lastKey)
+        );
+      }
+      return this._blockLastKeys;
+    }
 
-  getBlockLastKeys() {
-    if (!this._blockLastKeys) {
-      this._blockLastKeys = this.keyInfoList.map((info) =>
-        this.normalizeKey(info.lastKey)
+    hasMonotonicBlockLastKeys() {
+      const lastKeys = this.getBlockLastKeys();
+      for (let i = 1; i < lastKeys.length; i++) {
+        if (compareCodeUnits(lastKeys[i - 1], lastKeys[i]) > 0) return false;
+      }
+      return true;
+    }
+
+    getBlockEntries(index) {
+      if (index < 0 || index >= this.keyInfoList.length) return null;
+      this._blockCache = this._blockCache || new Map();
+      const cached = this._blockCache.get(index);
+      if (cached) return cached;
+      const entries = this.lookupPartialKeyBlockListByKeyInfoId(index);
+      this._blockCache.set(index, entries);
+      if (this._blockCache.size > MAX_LAZY_BLOCK_CACHE) {
+        const oldest = this._blockCache.keys().next().value;
+        if (oldest !== undefined) this._blockCache.delete(oldest);
+      }
+      return entries;
+    }
+
+    findBlockIndex(target) {
+      const lastKeys = this.getBlockLastKeys();
+      // Smallest block whose last key is not before the target.
+      let left = 0;
+      let right = lastKeys.length;
+      while (left < right) {
+        const mid = (left + right) >> 1;
+        if (compareCodeUnits(lastKeys[mid], target) < 0) {
+          left = mid + 1;
+        } else {
+          right = mid;
+        }
+      }
+      return left;
+    }
+
+    findKeyEntry(index, word) {
+      const entries = this.getBlockEntries(index);
+      if (!entries) return null;
+      // A block is ~1500 keys, so a scan is faster than trusting the sort order.
+      for (let i = 0; i < entries.length; i++) {
+        if (entries[i].keyText === word) return entries[i];
+      }
+      return null;
+    }
+
+    /**
+     * Find the entry for `word`: the block the index points at, plus its
+     * neighbours (block envelopes can be off by one for stripped keys).
+     */
+    findEntry(word) {
+      const target = this.normalizeKey(word);
+      if (!target) return null;
+      const index = this.findBlockIndex(target);
+      return (
+        this.findKeyEntry(index, word) ||
+        this.findKeyEntry(index - 1, word) ||
+        this.findKeyEntry(index + 1, word)
       );
     }
-    return this._blockLastKeys;
-  }
 
-  hasMonotonicBlockLastKeys() {
-    const lastKeys = this.getBlockLastKeys();
-    for (let i = 1; i < lastKeys.length; i++) {
-      if (compareCodeUnits(lastKeys[i - 1], lastKeys[i]) > 0) return false;
-    }
-    return true;
-  }
-
-  getBlockEntries(index) {
-    if (index < 0 || index >= this.keyInfoList.length) return null;
-    this._blockCache = this._blockCache || new Map();
-    const cached = this._blockCache.get(index);
-    if (cached) return cached;
-    const entries = this.lookupPartialKeyBlockListByKeyInfoId(index);
-    this._blockCache.set(index, entries);
-    if (this._blockCache.size > MAX_MDX_BLOCK_CACHE) {
-      const oldest = this._blockCache.keys().next().value;
-      if (oldest !== undefined) this._blockCache.delete(oldest);
-    }
-    return entries;
-  }
-
-  findBlockIndex(target) {
-    const lastKeys = this.getBlockLastKeys();
-    // Smallest block whose last key is not before the target.
-    let left = 0;
-    let right = lastKeys.length;
-    while (left < right) {
-      const mid = (left + right) >> 1;
-      if (compareCodeUnits(lastKeys[mid], target) < 0) {
-        left = mid + 1;
-      } else {
-        right = mid;
+    /**
+     * The last key of a block has no successor inside it, so `splitKeyBlock`
+     * leaves `recordEndOffset` unset and the record slice would be empty.
+     */
+    resolveRecordEnd(entry) {
+      if (entry.recordEndOffset !== -1 && entry.recordEndOffset != null) {
+        return entry;
       }
-    }
-    return left;
-  }
-
-  findKeyEntry(index, word) {
-    const entries = this.getBlockEntries(index);
-    if (!entries) return null;
-    // A block is ~1500 keys, so a scan is faster than trusting the sort order.
-    for (let i = 0; i < entries.length; i++) {
-      if (entries[i].keyText === word) return entries[i];
-    }
-    return null;
-  }
-
-  lookup(word) {
-    if (this.keywordList.length) return super.lookup(word);
-    const target = this.normalizeKey(word);
-    if (!target) return { keyText: word, definition: null };
-
-    const index = this.findBlockIndex(target);
-    let entry =
-      this.findKeyEntry(index, word) ||
-      this.findKeyEntry(index - 1, word) ||
-      this.findKeyEntry(index + 1, word);
-    if (!entry) return { keyText: word, definition: null };
-
-    if (entry.recordEndOffset === -1 || entry.recordEndOffset == null) {
       const nextEntries = this.getBlockEntries(entry.keyBlockIdx + 1);
       if (nextEntries && nextEntries.length) {
         entry.recordEndOffset = nextEntries[0].recordStartOffset;
@@ -999,11 +1037,33 @@ class LazyMdx extends MDX {
         entry.recordEndOffset =
           lastRecord.unpackAccumulatorOffset + lastRecord.unpackSize;
       }
+      return entry;
     }
-    const buffer = this.lookupRecordByKeyBlock(entry);
+  };
+
+class LazyMdx extends withLazyKeyBlocks(MDX) {
+  lookup(word) {
+    if (this.keywordList.length) return super.lookup(word);
+    const entry = this.findEntry(word);
+    if (!entry) return { keyText: word, definition: null };
+    const buffer = this.lookupRecordByKeyBlock(this.resolveRecordEnd(entry));
     return {
       keyText: entry.keyText,
       definition: buffer ? this.meta.decoder.decode(buffer) : null,
+    };
+  }
+}
+
+/** Resource bundle (images, audio, stylesheets) with the same lazy key index. */
+class LazyMdd extends withLazyKeyBlocks(MDD) {
+  locate(resourceKey) {
+    if (this.keywordList.length) return super.locate(resourceKey);
+    const entry = this.findEntry(resourceKey);
+    if (!entry) return { keyText: resourceKey, definition: null };
+    const buffer = this.lookupRecordByKeyBlock(this.resolveRecordEnd(entry));
+    return {
+      keyText: resourceKey,
+      definition: buffer ? Buffer.from(buffer).toString("base64") : null,
     };
   }
 }
@@ -1020,7 +1080,7 @@ function getMdx(filePath) {
 function getMdd(filePath) {
   let instance = mddCache.get(filePath);
   if (!instance) {
-    instance = new MDD(filePath);
+    instance = new LazyMdd(filePath);
     mddCache.set(filePath, instance);
   }
   return instance;
@@ -1059,6 +1119,36 @@ async function readMdxHeader(filePath) {
       title: attrs.Title ? attrs.Title.trim() : undefined,
       encrypt,
     };
+  } finally {
+    await fh.close();
+  }
+}
+
+/**
+ * Headword count from the MDX key header. Only the key *header* is read, so
+ * huge dictionaries are counted without decompressing any key block.
+ */
+async function readMdxKeyCount(filePath) {
+  const fh = await fsp.open(filePath, "r");
+  try {
+    const sizeBuffer = await readAt(fh, 0, 4);
+    if (sizeBuffer.length < 4) throw new Error("MDX header is truncated");
+    const headerSize = sizeBuffer.readUInt32BE(0);
+    if (!headerSize || headerSize > 1024 * 1024) {
+      throw new Error(`MDX header size out of range: ${headerSize}`);
+    }
+    const xml = (await readAt(fh, 4, headerSize)).toString("utf16le");
+    const version = /GeneratedByEngineVersion="([^"]*)"/.exec(xml);
+    // 2.0 and later store 64-bit numbers, 1.x stores 32-bit ones.
+    const numWidth = version && parseFloat(version[1]) >= 2 ? 8 : 4;
+    // The key header follows the XML header and its adler32 checksum.
+    const keyHeader = await readAt(fh, headerSize + 8, numWidth * 2);
+    if (keyHeader.length < numWidth * 2) {
+      throw new Error("MDX key header is truncated");
+    }
+    return numWidth === 8
+      ? Number(keyHeader.readBigUInt64BE(8))
+      : keyHeader.readUInt32BE(4);
   } finally {
     await fh.close();
   }
@@ -1109,14 +1199,17 @@ function mimeFromResourcePath(resourcePath) {
       return "audio/aac";
     case ".m4a":
       return "audio/mp4";
+    case ".css":
+      return "text/css";
     default:
       return "application/octet-stream";
   }
 }
 
-function mddKeyCandidates(raw) {
+/** Strip the MDict resource scheme and normalize a resource path. */
+function normalizeResourcePath(raw) {
   let value = String(raw || "").trim();
-  if (!value) return [];
+  if (!value) return "";
   value = value.replace(/^(?:sound|entry|file|res):\/\//i, "");
   value = value.replace(/[\u0000-\u001f\u007f]+/g, "");
   try {
@@ -1125,13 +1218,17 @@ function mddKeyCandidates(raw) {
     // keep original
   }
   value = value.replace(/^["']+|["']+$/g, "").trim();
-  if (!value || /^https?:\/\//i.test(value) || /^data:/i.test(value)) return [];
-
+  if (!value || /^https?:\/\//i.test(value) || /^data:/i.test(value)) return "";
   value = value.replace(/\\/g, "/");
   while (value.startsWith("./")) value = value.slice(2);
   while (value.startsWith("/")) value = value.slice(1);
+  return value;
+}
 
-  const forward = value;
+function mddKeyCandidates(raw) {
+  const forward = normalizeResourcePath(raw);
+  if (!forward) return [];
+
   const backward = forward.replace(/\//g, "\\");
   const out = [];
   const push = (key) => {
@@ -1146,11 +1243,58 @@ function mddKeyCandidates(raw) {
   return out;
 }
 
-async function lookupMddResource(mddPaths, rawPath) {
-  const keys = mddKeyCandidates(rawPath);
-  if (!keys.length || !mddPaths.length) return null;
+/** Find a sidecar file (shipped next to the mdx) by resource basename. */
+function findSidecarName(resourceFiles, relativePath, kinds) {
+  if (!resourceFiles || !relativePath) return "";
+  const baseName = relativePath.split("/").pop();
+  if (!baseName) return "";
+  const lower = baseName.toLowerCase();
+  const names = [];
+  for (const kind of kinds) {
+    const list = resourceFiles[kind];
+    if (Array.isArray(list)) names.push(...list);
+  }
+  return names.find((name) => String(name).toLowerCase() === lower) || "";
+}
 
-  for (const mddPath of mddPaths) {
+/** Inline a dictionary's sidecar file (image or css) as a data URL. */
+async function readSidecarResource(resourceDir, resourceFiles, relativePath) {
+  if (!resourceDir) return null;
+  const normalized = normalizeResourcePath(relativePath);
+  const name = findSidecarName(resourceFiles, normalized, ["images", "css"]);
+  if (!name) return null;
+
+  const cacheKey = `${resourceDir}\u0000sidecar\u0000${name}`;
+  if (mddResourceCache.has(cacheKey)) return mddResourceCache.get(cacheKey);
+
+  const filePath = safeJoin(resourceDir, name);
+  if (!filePath) {
+    setMddResource(cacheKey, null);
+    return null;
+  }
+  try {
+    const stat = await fsp.stat(filePath);
+    if (!stat.isFile() || stat.size > MAX_SIDECAR_BYTES) {
+      setMddResource(cacheKey, null);
+      return null;
+    }
+    const data = await fsp.readFile(filePath);
+    const dataUrl = `data:${mimeFromResourcePath(name)};base64,${data.toString(
+      "base64"
+    )}`;
+    setMddResource(cacheKey, dataUrl);
+    return dataUrl;
+  } catch {
+    setMddResource(cacheKey, null);
+    return null;
+  }
+}
+
+async function lookupMddResource(mddPaths, rawPath, options = {}) {
+  const keys = mddKeyCandidates(rawPath);
+  if (!keys.length) return null;
+
+  for (const mddPath of mddPaths || []) {
     for (const key of keys) {
       const cacheKey = `${mddPath}\u0000${key}`;
       if (mddResourceCache.has(cacheKey)) {
@@ -1177,9 +1321,14 @@ async function lookupMddResource(mddPaths, rawPath) {
       let mime = mimeFromResourcePath((result && result.keyText) || key);
       let output = base64;
       if (mime === "audio/speex") {
-        // Browsers cannot play Speex. Keep the original bytes; the popup will
-        // simply fail to play this clip instead of crashing lookup.
-        mime = "audio/ogg";
+        // Chromium cannot decode Speex, so turn the clip into PCM WAV here.
+        const wav = await decodeOggSpeexToWav(Buffer.from(base64, "base64"));
+        if (wav) {
+          mime = "audio/wav";
+          output = wav.toString("base64");
+        } else {
+          mime = "audio/ogg";
+        }
       }
       const dataUrl = `data:${mime};base64,${output}`;
       setMddResource(cacheKey, dataUrl);
@@ -1191,7 +1340,11 @@ async function lookupMddResource(mddPaths, rawPath) {
       return dataUrl;
     }
   }
-  return null;
+  return readSidecarResource(
+    options.resourceDir,
+    options.resourceFiles,
+    rawPath
+  );
 }
 
 async function replaceAttrUrls(html, attrName, mddPaths, options = {}) {
@@ -1217,9 +1370,15 @@ async function replaceAttrUrls(html, attrName, mddPaths, options = {}) {
     if (trimmed && !/^data:/i.test(trimmed) && !/^https?:\/\//i.test(trimmed)) {
       const isSound = /^(?:sound|res):\/\//i.test(trimmed);
       if (!options.onlySound || isSound) {
-        const dataUrl = await lookupMddResource(mddPaths, trimmed);
+        const dataUrl = await lookupMddResource(mddPaths, trimmed, options);
         if (dataUrl) {
-          replacement = `${prefix}${quote}${dataUrl}${quote}`;
+          // An <a> pointing at a data: URL never plays: browsers block
+          // navigation to data: and the sanitizer drops such hrefs. Hand the
+          // clip to the popup through a data attribute it can play instead.
+          replacement =
+            options.asSoundAttribute && isSound
+              ? `data-dict-sound=${quote}${dataUrl}${quote}`
+              : `${prefix}${quote}${dataUrl}${quote}`;
         } else if (isSound) {
           replacement = `${prefix}${quote}#${quote}`;
         }
@@ -1232,16 +1391,229 @@ async function replaceAttrUrls(html, attrName, mddPaths, options = {}) {
   return out;
 }
 
+/* -------------------------------------------------------------------------- */
+/* Dictionary stylesheets                                                      */
+/* -------------------------------------------------------------------------- */
+
+// At-rules whose body must be copied verbatim, and ones that wrap other rules.
+const CSS_AT_RULE_RAW =
+  /^@(?:font-face|-webkit-keyframes|-moz-keyframes|-o-keyframes|keyframes|page|counter-style|font-feature-values|property|viewport)/i;
+const CSS_AT_RULE_GROUP =
+  /^@(?:media|supports|document|container|layer|scope)/i;
+
+/** Collect `<link rel="stylesheet" href="...">` targets before they are stripped. */
+function collectStylesheetHrefs(html) {
+  const hrefs = [];
+  for (const match of String(html || "").matchAll(/<link\b[^>]*>/gi)) {
+    const tag = match[0];
+    if (!/\brel\s*=\s*["']?[^"'>]*\bstylesheet\b/i.test(tag)) continue;
+    const hrefMatch = tag.match(/\bhref\s*=\s*(["'])([^"']*)\1/i);
+    const href = hrefMatch && hrefMatch[2].trim();
+    if (href && !hrefs.includes(href)) hrefs.push(href);
+  }
+  return hrefs;
+}
+
+/** Inline `<style>` blocks shipped inside the entry itself. */
+function collectInlineStyles(html) {
+  const styles = [];
+  for (const match of String(html || "").matchAll(STYLE_ELEMENT_RE)) {
+    const text = match[1].trim();
+    if (text) styles.push(text);
+  }
+  return styles;
+}
+
+/** Read one stylesheet from the dictionary folder, falling back to its mdd. */
+async function readStylesheet(href, options) {
+  const normalized = normalizeResourcePath(href);
+  if (!normalized) return "";
+
+  const sidecar = findSidecarName(options.resourceFiles, normalized, ["css"]);
+  if (sidecar && options.resourceDir) {
+    const filePath = safeJoin(options.resourceDir, sidecar);
+    if (filePath) {
+      try {
+        const stat = await fsp.stat(filePath);
+        if (stat.isFile() && stat.size <= MAX_STYLESHEET_BYTES) {
+          return await fsp.readFile(filePath, "utf8");
+        }
+      } catch {
+        // fall through to the copy stored in the mdd
+      }
+    }
+  }
+
+  const dataUrl = await lookupMddResource(options.mddPaths, href, options);
+  const prefix = "data:text/css;base64,";
+  if (dataUrl && dataUrl.startsWith(prefix)) {
+    const bytes = Buffer.from(dataUrl.slice(prefix.length), "base64");
+    if (bytes.length <= MAX_STYLESHEET_BYTES) return bytes.toString("utf8");
+  }
+  return "";
+}
+
+async function loadDictionaryStylesheets(hrefs, options) {
+  if (!hrefs.length) return "";
+  const parts = [];
+  for (const href of hrefs) {
+    const text = await readStylesheet(href, options);
+    if (text.trim()) parts.push(text);
+  }
+  if (!parts.length) return "";
+  // `</style` inside the CSS would close the element we inject it into.
+  return scopeCss(parts.join("\n"), ".dict-entry").replace(
+    /<\/style/gi,
+    "<\\/style"
+  );
+}
+
+/** Index of the `}` matching the `{` at openIndex, or text.length. */
+function findCssBlockEnd(text, openIndex) {
+  let depth = 0;
+  let index = openIndex;
+  while (index < text.length) {
+    const char = text[index];
+    if (char === "/" && text[index + 1] === "*") {
+      const end = text.indexOf("*/", index + 2);
+      index = end === -1 ? text.length : end + 2;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      index = skipCssString(text, index);
+      continue;
+    }
+    if (char === "{") depth++;
+    else if (char === "}") {
+      depth--;
+      if (depth === 0) return index;
+    }
+    index++;
+  }
+  return text.length;
+}
+
+function skipCssString(text, start) {
+  const quote = text[start];
+  let index = start + 1;
+  while (index < text.length) {
+    if (text[index] === "\\") {
+      index += 2;
+      continue;
+    }
+    if (text[index] === quote) return index + 1;
+    index++;
+  }
+  return text.length;
+}
+
+/**
+ * Rewrite every selector so it only matches inside `scope`.
+ * `html` / `body` / `:root` rules become rules on the scope itself.
+ */
+function scopeSelector(selector, scope) {
+  let value = selector.trim().replace(/\s+/g, " ");
+  if (!value) return "";
+
+  const rootPrefix = /^(?:html|body|:root)(?![-\w])/i;
+  while (rootPrefix.test(value)) {
+    value = value.replace(rootPrefix, "").trim();
+  }
+  if (!value) return scope;
+  if (value.startsWith(scope)) return value;
+  if (value === "*") return `${scope} *`;
+  return `${scope} ${value}`;
+}
+
+function scopeSelectorList(selectorList, scope) {
+  return selectorList
+    .split(",")
+    .map((selector) => scopeSelector(selector, scope))
+    .filter(Boolean)
+    .join(",");
+}
+
+function scopeCss(css, scope) {
+  const text = String(css || "").replace(/^\uFEFF/, "");
+  let out = "";
+  let prelude = "";
+  let index = 0;
+
+  while (index < text.length) {
+    const char = text[index];
+    if (char === "/" && text[index + 1] === "*") {
+      const end = text.indexOf("*/", index + 2);
+      const stop = end === -1 ? text.length : end + 2;
+      prelude += text.slice(index, stop);
+      index = stop;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      const stop = skipCssString(text, index);
+      prelude += text.slice(index, stop);
+      index = stop;
+      continue;
+    }
+    if (char === ";") {
+      // Top-level statements (@import, @charset, ...) are dropped.
+      prelude = "";
+      index++;
+      continue;
+    }
+    if (char === "}") {
+      prelude = "";
+      index++;
+      continue;
+    }
+    if (char !== "{") {
+      prelude += char;
+      index++;
+      continue;
+    }
+
+    const blockEnd = findCssBlockEnd(text, index);
+    const body = text.slice(index + 1, blockEnd);
+    // Comments are stripped so a leading `/* ... */` cannot swallow the
+    // document-level selectors below.
+    const selector = prelude.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+    prelude = "";
+    index = blockEnd + 1;
+    if (!selector) continue;
+
+    if (selector.startsWith("@")) {
+      if (CSS_AT_RULE_GROUP.test(selector)) {
+        out += `${selector}{${scopeCss(body, scope)}}`;
+      } else if (CSS_AT_RULE_RAW.test(selector)) {
+        out += `${selector}{${body}}`;
+      }
+      continue;
+    }
+
+    const scoped = scopeSelectorList(selector, scope);
+    if (scoped) out += `${scoped}{${body}}`;
+  }
+
+  return out;
+}
+
 async function resolveMdictResources(html, options = {}) {
   const mddPaths = (options.mddPaths || []).filter(Boolean);
+  const resourceOptions = {
+    mddPaths,
+    resourceDir: options.resourceDir,
+    resourceFiles: options.resourceFiles,
+  };
+  const stylesheets = options.stylesheets || collectStylesheetHrefs(html);
   let value = html;
 
-  if (mddPaths.length) {
+  if (mddPaths.length || options.resourceDir) {
     // Images and other embedded resources.
-    value = await replaceAttrUrls(value, "src", mddPaths);
+    value = await replaceAttrUrls(value, "src", mddPaths, resourceOptions);
     // sound:// / res:// links.
     value = await replaceAttrUrls(value, "href", mddPaths, {
+      ...resourceOptions,
       onlySound: true,
+      asSoundAttribute: true,
     });
   }
 
@@ -1264,7 +1636,24 @@ async function resolveMdictResources(html, options = {}) {
     }
   );
 
-  return stripUnsafeHtml(value);
+  value = stripUnsafeHtml(value);
+
+  // Dictionaries style their entries through external stylesheets and/or
+  // <style> blocks they embed. Both are inlined here and scoped to the entry
+  // container, because dictionary CSS targets `body`/global class names and
+  // would otherwise restyle the app. Inline blocks come last so they win ties.
+  const external = await loadDictionaryStylesheets(stylesheets, resourceOptions);
+  const inline = (options.inlineStyles || [])
+    .map((text) => scopeCss(text, ".dict-entry"))
+    .join("\n");
+  const css = [external, inline]
+    .filter(Boolean)
+    .join("\n")
+    .replace(/<\/style/gi, "<\\/style");
+  if (!css) return value;
+  // The <style> element has to sit inside the wrapper: a leading style node is
+  // hoisted out of the fragment by the HTML parser and then lost by DOMPurify.
+  return `<div class="dict-entry"><style>${css}</style>${value}</div>`;
 }
 
 async function lookupMdict(mdxPath, word, options = {}) {
@@ -1289,9 +1678,17 @@ async function lookupMdict(mdxPath, word, options = {}) {
         continue;
       }
 
+      // `simplifyMdictHtml` drops the <link> and <style> tags, so remember the
+      // stylesheet targets and inline styles from the raw entry first.
+      const stylesheets = collectStylesheetHrefs(result.definition);
+      const inlineStyles = collectInlineStyles(result.definition);
       let definition = simplifyMdictHtml(result.definition);
-      if (mddPaths.length) {
-        definition = await resolveMdictResources(definition, { mddPaths });
+      if (mddPaths.length || options.resourceDir) {
+        definition = await resolveMdictResources(definition, {
+          ...options,
+          stylesheets,
+          inlineStyles,
+        });
       }
       return { keyText: result.keyText || current, definition };
     }
@@ -1434,10 +1831,21 @@ async function probeSlob(filePath) {
     for (let i = 0; i < tagCount; i++) {
       tags[cursor.text(1)] = cursor.text(1);
     }
+    // Skip the content types, blob count and the store/file offsets; the
+    // reference count that follows them is the headword count.
+    const contentTypeCount = cursor.byte();
+    for (let i = 0; i < contentTypeCount; i++) {
+      cursor.text(2);
+    }
+    cursor.u32();
+    cursor.u64();
+    cursor.u64();
+    const wordCount = readU32BE(await readAt(fh, cursor.pos, 4), 0);
     return {
       encoding,
       compression,
       label: tags.label || tags.title,
+      wordCount,
     };
   } finally {
     await fh.close();
@@ -2023,20 +2431,42 @@ function classifyFile(filePath) {
   return { absPath: filePath, name, stem, extension, isDictZip, isIdxGzip };
 }
 
+// MDict 的 mdd 并不总是与 mdx 同名：中文词典常见的 `牛津高阶英汉双解 第7版.mdx`
+// 搭配 `牛津高阶英汉双解+第7版.mdd`。比较前先去掉空格与标点，再用前缀匹配
+// 兜住这类命名差异。
+const normalizeStemForMatch = (stem) =>
+  String(stem || "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "");
+
 function isCompanionMddStem(bundleStem, mddStem) {
   if (mddStem === bundleStem) return false;
-  if (!mddStem.startsWith(bundleStem)) return false;
-  const boundary = mddStem.charAt(bundleStem.length);
-  return boundary !== "" && !/[a-z0-9]/i.test(boundary);
+  // Numbered and delimiter-separated companions (`demo.1.mdd`, `demo_audio.mdd`)
+  // match on the raw stems before normalization strips the delimiter.
+  if (mddStem.startsWith(bundleStem)) {
+    const rawBoundary = mddStem.charAt(bundleStem.length);
+    if (rawBoundary !== "" && !/[a-z0-9]/i.test(rawBoundary)) return true;
+  }
+  const bundleKey = normalizeStemForMatch(bundleStem);
+  const mddKey = normalizeStemForMatch(mddStem);
+  if (!bundleKey || !mddKey) return false;
+  if (!mddKey.startsWith(bundleKey)) return false;
+  const boundary = mddKey.charAt(bundleKey.length);
+  return boundary === "" || !/[a-z0-9]/i.test(boundary);
 }
 
 function groupBundlesByStem(filePaths) {
   const classified = filePaths.map(classifyFile);
   const cssFiles = classified.filter((file) => file.extension === "css");
+  const imageFiles = classified.filter((file) =>
+    IMAGE_EXTENSIONS.includes(file.extension)
+  );
   const byStem = new Map();
 
   for (const file of classified) {
-    if (file.extension === "css") continue;
+    if (file.extension === "css" || IMAGE_EXTENSIONS.includes(file.extension)) {
+      continue;
+    }
     if (!byStem.has(file.stem)) byStem.set(file.stem, []);
     byStem.get(file.stem).push(file);
   }
@@ -2065,7 +2495,7 @@ function groupBundlesByStem(filePaths) {
     } else if (indexFile && dict) {
       bundles.push({ kind: "dict", stem, index: indexFile, dict });
     } else if (mdx) {
-      bundles.push({ kind: "mdict", stem, mdx, mdd, css: [] });
+      bundles.push({ kind: "mdict", stem, mdx, mdd, css: [], images: [] });
     } else if (slob) {
       bundles.push({ kind: "slob", stem, slob });
     } else if (bgl) {
@@ -2095,18 +2525,21 @@ function groupBundlesByStem(filePaths) {
     orphans.push(...remaining);
 
     for (const bundle of mdictBundles) {
-      const sameStem = cssFiles.filter((file) => file.stem === bundle.stem);
-      bundle.css =
-        mdictBundles.length === 1 ? [...cssFiles] : sameStem;
+      const sameStem = (list) => list.filter((file) => file.stem === bundle.stem);
+      bundle.css = mdictBundles.length === 1 ? [...cssFiles] : sameStem(cssFiles);
+      // Sidecar images (icons, illustrations) are shared like stylesheets: kept
+      // together when the dictionary is the only mdx in the selection.
+      bundle.images =
+        mdictBundles.length === 1 ? [...imageFiles] : sameStem(imageFiles);
     }
   } else {
-    orphans.push(...cssFiles);
+    orphans.push(...cssFiles, ...imageFiles);
   }
 
   return { bundles, orphans };
 }
 
-async function describeBundle(bundle, dir, nameOverride) {
+async function describeBundle(bundle, nameOverride) {
   const meta = {
     kind: bundle.kind,
     files: {},
@@ -2122,7 +2555,7 @@ async function describeBundle(bundle, dir, nameOverride) {
     if (bundle.syn) meta.files.syn = bundle.syn.name;
 
     const ifo = parseIfo(
-      await fsp.readFile(path.join(dir, bundle.ifo.name), "utf8")
+      await fsp.readFile(bundle.ifo.absPath, "utf8")
     );
     meta.name = nameOverride || ifo.bookname || bundle.stem;
     const offsetBits = ifo.idxoffsetbits
@@ -2146,10 +2579,11 @@ async function describeBundle(bundle, dir, nameOverride) {
       mdx: bundle.mdx.name,
       mdd: bundle.mdd.map((file) => file.name),
       css: bundle.css.map((file) => file.name),
+      images: (bundle.images || []).map((file) => file.name),
     };
     meta.name = nameOverride || bundle.stem;
     try {
-      const header = await readMdxHeader(path.join(dir, bundle.mdx.name));
+      const header = await readMdxHeader(bundle.mdx.absPath);
       if (header.title) meta.name = nameOverride || header.title;
       // Encrypted="2" only encrypts the key info block, which js-mdict
       // handles transparently. Only bit 0 marks record encryption.
@@ -2168,7 +2602,7 @@ async function describeBundle(bundle, dir, nameOverride) {
     meta.files = { slob: bundle.slob.name };
     meta.name = nameOverride || bundle.stem;
     try {
-      const probe = await probeSlob(path.join(dir, bundle.slob.name));
+      const probe = await probeSlob(bundle.slob.absPath);
       if (probe.label) meta.name = nameOverride || probe.label;
       if (!SLOB_SUPPORTED_COMPRESSIONS.has(probe.compression)) {
         meta.unsupported = true;
@@ -2188,7 +2622,7 @@ async function describeBundle(bundle, dir, nameOverride) {
   meta.files = { bgl: bundle.bgl.name };
   meta.name = nameOverride || bundle.stem;
   try {
-    await probeBgl(path.join(dir, bundle.bgl.name));
+    await probeBgl(bundle.bgl.absPath);
   } catch {
     meta.unsupported = true;
     meta.unsupportedReason = "bgl-invalid";
@@ -2202,11 +2636,141 @@ async function copyFileInto(dir, file) {
   return file.name;
 }
 
-async function importOneBundle(root, bundle) {
+/** Bytes sampled from the start and end of the primary file. */
+const CONTENT_SAMPLE_BYTES = 64 * 1024;
+
+/** Every file of a bundle, in a stable role order. */
+function bundleFileList(bundle) {
+  if (bundle.kind === "stardict") {
+    return [bundle.ifo, bundle.idx, bundle.dict, bundle.syn].filter(Boolean);
+  }
+  if (bundle.kind === "mdict") {
+    return [bundle.mdx, ...bundle.mdd, ...bundle.css, ...(bundle.images || [])];
+  }
+  if (bundle.kind === "dict") return [bundle.index, bundle.dict];
+  if (bundle.kind === "slob") return [bundle.slob];
+  if (bundle.kind === "bgl") return [bundle.bgl];
+  return [];
+}
+
+/** The file whose content identifies a bundle. */
+function bundlePrimaryFile(bundle) {
+  if (bundle.kind === "stardict") return bundle.idx;
+  if (bundle.kind === "mdict") return bundle.mdx;
+  if (bundle.kind === "dict") return bundle.index;
+  if (bundle.kind === "slob") return bundle.slob;
+  if (bundle.kind === "bgl") return bundle.bgl;
+  return null;
+}
+
+const statSize = async (filePath) => (await fsp.stat(filePath)).size;
+
+/**
+ * Stable identity of a bundle: the sorted `name:size` listing plus a head/tail
+ * sample of the primary file, hashed with SHA-256. The format matches the
+ * mobile app, so a dictionary imported on one platform is recognized on the
+ * other.
+ */
+async function computeContentId(bundle) {
+  const files = bundleFileList(bundle);
+  const primary = bundlePrimaryFile(bundle);
+  if (!files.length || !primary) return "";
+
+  const listing = [];
+  for (const file of [...files].sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    listing.push(`${file.name}:${await statSize(file.absPath)}`);
+  }
+
+  const hash = crypto.createHash("sha256");
+  hash.update(`${listing.join("|")}\n`);
+
+  const size = await statSize(primary.absPath);
+  const fh = await fsp.open(primary.absPath, "r");
+  try {
+    const head = await readAt(fh, 0, Math.min(CONTENT_SAMPLE_BYTES, size));
+    const tail =
+      size > CONTENT_SAMPLE_BYTES
+        ? await readAt(fh, size - CONTENT_SAMPLE_BYTES, CONTENT_SAMPLE_BYTES)
+        : Buffer.alloc(0);
+    hash.update(`${head.toString("base64")}\n${tail.toString("base64")}`);
+  } finally {
+    await fh.close();
+  }
+  return hash.digest("hex");
+}
+
+/**
+ * A bundle is a duplicate when its content was imported before, or when it
+ * repeats the name of a dictionary imported before content ids existed (those
+ * entries carry no hash to compare).
+ */
+function isDuplicateDictionary(existing, name, contentId) {
+  const entries = Array.isArray(existing) ? existing : [];
+  if (contentId && entries.some((entry) => entry.contentId === contentId)) {
+    return true;
+  }
+  const key = String(name || "").trim().toLowerCase();
+  if (!key) return false;
+  return entries.some(
+    (entry) =>
+      !entry.contentId &&
+      String(entry.name || "").trim().toLowerCase() === key
+  );
+}
+
+/** Total size of the files stored for a bundle. */
+async function directorySize(dir) {
+  let total = 0;
+  for (const filePath of await listFiles(dir)) {
+    total += await statSize(filePath);
+  }
+  return total;
+}
+
+/** Headword count of an imported bundle; `undefined` when it cannot be read. */
+async function countEntries(meta, dir) {
+  try {
+    if (meta.kind === "stardict") {
+      const bytes = await fsp.readFile(path.join(dir, meta.files.idx));
+      return scanEntryOffsets(isGzip(bytes) ? gunzipTolerant(bytes) : bytes, 8)
+        .length;
+    }
+    if (meta.kind === "dict") {
+      const parsed = parseDictIndex(
+        await fsp.readFile(path.join(dir, meta.files.index), "utf8")
+      );
+      return parsed.words.length;
+    }
+    if (meta.kind === "mdict") {
+      return await readMdxKeyCount(path.join(dir, meta.files.mdx));
+    }
+    if (meta.kind === "slob") {
+      return (await probeSlob(path.join(dir, meta.files.slob))).wordCount;
+    }
+    if (meta.kind === "bgl") {
+      const reader = new BglReader();
+      await reader.load(path.join(dir, meta.files.bgl));
+      return reader.entryCount;
+    }
+  } catch (error) {
+    console.warn("Failed to count dictionary entries:", error);
+  }
+  return undefined;
+}
+
+async function importOneBundle(root, bundle, existing) {
   const id = bundle.id;
   const dir = path.join(root, id);
-  await fsp.mkdir(dir, { recursive: true });
 
+  // Both reads work on the picked files, so a duplicate is refused before the
+  // potentially huge copy.
+  const meta = await describeBundle(bundle);
+  const contentId = await computeContentId(bundle);
+  if (isDuplicateDictionary(existing, meta.name, contentId)) {
+    return { duplicate: meta.name || bundle.stem };
+  }
+
+  await fsp.mkdir(dir, { recursive: true });
   try {
     if (bundle.kind === "stardict") {
       bundle.ifo.name = await copyFileInto(dir, bundle.ifo);
@@ -2224,21 +2788,29 @@ async function importOneBundle(root, bundle) {
       for (const file of bundle.css) {
         file.name = await copyFileInto(dir, file);
       }
+      for (const file of bundle.images || []) {
+        file.name = await copyFileInto(dir, file);
+      }
     } else if (bundle.kind === "slob") {
       bundle.slob.name = await copyFileInto(dir, bundle.slob);
     } else if (bundle.kind === "bgl") {
       bundle.bgl.name = await copyFileInto(dir, bundle.bgl);
     }
 
-    const meta = await describeBundle(bundle, dir);
-    return { id, ...meta };
+    return {
+      id,
+      ...meta,
+      wordCount: await countEntries(meta, dir),
+      size: await directorySize(dir),
+      contentId,
+    };
   } catch (error) {
     await fsp.rm(dir, { recursive: true, force: true }).catch(() => {});
     throw error;
   }
 }
 
-async function importDictionaryBundles(storagePath, filePaths) {
+async function importDictionaryBundles(storagePath, filePaths, existingDicts) {
   const root = dictRoot(storagePath);
   await fsp.mkdir(root, { recursive: true });
 
@@ -2248,7 +2820,7 @@ async function importDictionaryBundles(storagePath, filePaths) {
       )
     : [];
   if (!paths.length) {
-    return { ok: false, message: "No files selected" };
+    return { ok: false, message: "No files selected", duplicates: [] };
   }
 
   const { bundles, orphans } = groupBundlesByStem(paths);
@@ -2257,11 +2829,16 @@ async function importDictionaryBundles(storagePath, filePaths) {
       ok: false,
       message: "No dictionary bundle recognized",
       orphans: orphans.map((file) => file.name),
+      duplicates: [],
     };
   }
 
+  // Newly imported dictionaries are appended below, so selecting the same
+  // dictionary twice in one pick is refused as well.
+  const existing = Array.isArray(existingDicts) ? [...existingDicts] : [];
   let timestamp = Date.now();
   const imported = [];
+  const duplicates = [];
   const errors = [];
 
   for (const bundle of bundles) {
@@ -2271,7 +2848,13 @@ async function importDictionaryBundles(storagePath, filePaths) {
     }
     bundle.id = id;
     try {
-      imported.push(await importOneBundle(root, bundle));
+      const result = await importOneBundle(root, bundle, existing);
+      if (result.duplicate) {
+        duplicates.push(result.duplicate);
+        continue;
+      }
+      imported.push(result);
+      existing.push({ name: result.name, contentId: result.contentId });
     } catch (error) {
       errors.push({
         name: bundle.stem,
@@ -2283,6 +2866,7 @@ async function importDictionaryBundles(storagePath, filePaths) {
   return {
     ok: imported.length > 0,
     imported,
+    duplicates,
     orphans: orphans.map((file) => file.name),
     errors,
   };
@@ -2319,7 +2903,16 @@ async function importDictionaryBuffer(storagePath, payload) {
 
   try {
     const meta = await describeDirectory(dir, name);
-    return { ok: true, dict: { id, ...meta, name } };
+    return {
+      ok: true,
+      dict: {
+        id,
+        ...meta,
+        name,
+        wordCount: await countEntries(meta, dir),
+        size: await directorySize(dir),
+      },
+    };
   } catch (error) {
     return {
       ok: false,
@@ -2362,7 +2955,7 @@ async function describeDirectory(dir, nameOverride) {
       unsupportedReason: "unknown",
     };
   }
-  return describeBundle(bundles[0], dir, nameOverride);
+  return describeBundle(bundles[0], nameOverride);
 }
 
 async function migrateDictionaries(storagePath, dicts) {
@@ -2483,7 +3076,7 @@ async function getBundleMeta(storagePath, dictId) {
   const { bundles } = groupBundlesByStem(files);
   if (!bundles.length) throw new Error("Dictionary files are not recognized");
 
-  const meta = await describeBundle(bundles[0], dir);
+  const meta = await describeBundle(bundles[0]);
   bundleMetaCache.set(key, meta);
   return meta;
 }
@@ -2579,7 +3172,11 @@ async function lookupDictionary(payload) {
       const mddPaths = (meta.files.mdd || [])
         .map((file) => safeJoin(dir, file))
         .filter(Boolean);
-      const result = await lookupMdict(mdxPath, word, { mddPaths });
+      const result = await lookupMdict(mdxPath, word, {
+        mddPaths,
+        resourceDir: dir,
+        resourceFiles: meta.files,
+      });
       if (!result || !result.definition.trim()) {
         return { ok: false, reason: "not-found" };
       }
@@ -2691,8 +3288,12 @@ module.exports = {
     groupBundlesByStem,
     buildLookupCandidates,
     describeBundle,
+    scopeCss,
+    collectStylesheetHrefs,
+    normalizeResourcePath,
     unlzma2,
     LazyMdx,
+    LazyMdd,
     stardictCompare,
     stardictFoldEqual,
     slobCompare,

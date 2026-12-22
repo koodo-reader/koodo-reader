@@ -133,6 +133,14 @@
   user-select: none;
   font-size: 15px;
 }
+.account-login-option.account-login-option-added {
+  opacity: 0.55;
+  border-style: dashed;
+  transition: opacity 0.15s;
+}
+.account-login-option.account-login-option-added:hover {
+  opacity: 1;
+}
 .account-login-option-icon {
   line-height: 1;
   flex-shrink: 0;

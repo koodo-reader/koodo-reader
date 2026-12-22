@@ -12,6 +12,7 @@ import {
   exportToLocalFile,
   LocalFileManager,
 } from "../../../utils/file/localFile";
+import { confirmBrowserStorageWarningAsync } from "../../../utils/common";
 
 const LocalFileDialog = () => {
   const handleLocalFileDialog = useAppStore((s) => s.handleLocalFileDialog);
@@ -121,7 +122,12 @@ const LocalFileDialog = () => {
             <div
               className="add-dialog-cancel"
               style={{ borderWidth: 0, marginRight: "20px" }}
-              onClick={() => {
+              onClick={async () => {
+                const useBrowserStorage =
+                  await confirmBrowserStorageWarningAsync(true);
+                if (!useBrowserStorage) {
+                  return;
+                }
                 ConfigService.setItem("isUseLocal", "no");
                 handleClose();
               }}

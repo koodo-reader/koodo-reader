@@ -336,11 +336,23 @@ class BookUtil {
     let ref = book.format.toLowerCase();
 
     if (isElectron) {
+      const markdownSyncConfig = ConfigService.getObjectConfig(
+        "markdownSyncConfig",
+        "thirdpartyToken",
+        {}
+      );
+      const markdownSyncPath =
+        markdownSyncConfig && typeof markdownSyncConfig.folder === "string"
+          ? markdownSyncConfig.folder
+          : "";
       if (ConfigService.getReaderConfig("isOpenInMain") === "yes") {
         window.electronAPI.invoke("new-tab", {
           url: `${window.location.href.split("#")[0]}#/${ref}/${
             book.key
           }?title=${book.name}&file=${book.key}`,
+          storagePath: getStorageLocation(),
+          markdownSyncPath,
+          bookPath: book.path,
         });
       } else {
         const ipcRenderer = window.electronAPI;
@@ -348,6 +360,9 @@ class BookUtil {
           url: `${window.location.href.split("#")[0]}#/${ref}/${
             book.key
           }?title=${book.name}&file=${book.key}`,
+          storagePath: getStorageLocation(),
+          markdownSyncPath,
+          bookPath: book.path,
           isMergeWord: ConfigService.getReaderConfig("isMergeWord"),
           isAutoFullscreen: ConfigService.getReaderConfig("isAutoFullscreen"),
           isAutoMaximize: ConfigService.getReaderConfig("isAutoMaximize"),

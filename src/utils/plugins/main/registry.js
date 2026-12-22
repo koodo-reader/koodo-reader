@@ -6,8 +6,10 @@ const qwenTTSVoice = require("./voice/qwenTTSVoice");
 const zhipuTTSVoice = require("./voice/zhipuTTSVoice");
 const elevenlabsTTSVoice = require("./voice/elevenlabsTTSVoice");
 const grokTTSVoice = require("./voice/grokTTSVoice");
+const deepseekTTSVoice = require("./voice/deepseekTTSVoice");
 const mimoTTSVoice = require("./voice/mimoTTSVoice");
 const volcengineTTSVoice = require("./voice/volcengineTTSVoice");
+const volcengineTTS3Voice = require("./voice/volcengineTTS3Voice");
 const multiTTSVoice = require("./voice/multiTTSVoice");
 const ttsServerVoice = require("./voice/ttsServerVoice");
 const chatTTSUIVoice = require("./voice/chatTTSUIVoice");
@@ -29,8 +31,10 @@ const voicePlugins = {
   "zhipu-tts-voice-plugin": zhipuTTSVoice,
   "elevenlabs-tts-voice-plugin": elevenlabsTTSVoice,
   "grok-tts-voice-plugin": grokTTSVoice,
+  "deepseek-tts-voice-plugin": deepseekTTSVoice,
   "mimo-tts-voice-plugin": mimoTTSVoice,
   "volcengine-tts-voice-plugin": volcengineTTSVoice,
+  "volcengine-tts-3.0-voice-plugin": volcengineTTS3Voice,
   "multitts-voice-plugin": multiTTSVoice,
   "ttsserver-voice-plugin": ttsServerVoice,
   "chatttsui-voice-plugin": chatTTSUIVoice,

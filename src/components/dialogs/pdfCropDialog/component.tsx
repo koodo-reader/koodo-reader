@@ -1,6 +1,10 @@
 import { useRef, useState } from "react";
 import { Trans } from "react-i18next";
 import { useAppStore } from "../../../store/useAppStore";
+import {
+  resetNativeSelectGuard,
+  shouldKeepSettingDialogOpen,
+} from "../../../utils/common";
 import "../../readerSettings/sliderList/sliderList.css";
 import BookUtil from "../../../utils/file/bookUtil";
 import { ConfigService } from "../../../assets/lib/kookit-extra-browser.min";
@@ -214,9 +218,12 @@ const PdfCropDialog = () => {
     <div
       className="sort-dialog-container pdf-crop-dialog-container"
       onMouseLeave={() => {
+        // 原生下拉列表打开时页面收不到鼠标事件，此时的 mouseleave 不代表用户要关闭弹窗
+        if (shouldKeepSettingDialogOpen()) return;
         handlePdfCropDialog(false);
       }}
       onMouseEnter={() => {
+        resetNativeSelectGuard();
         handlePdfCropDialog(true);
       }}
       style={{

@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { gzipSync } from "fflate";
@@ -111,8 +111,19 @@ const u64 = (value: number) => {
   return buffer;
 };
 
-/** Builds a minimal MDict 2.0 file (UTF-8, stored) with one key block per group. */
-const buildMdx = (groups: { key: string; definition: string }[][]) => {
+/** Builds a minimal MDict 2.0 file (stored) with one key block per group. */
+const buildMdict = (
+  groups: { key: string; definition: string }[][],
+  encoding: "UTF-8" | "UTF-16" = "UTF-8"
+) => {
+  const wide = encoding === "UTF-16";
+  const encodeKey = (key: string) =>
+    Buffer.from(key, wide ? "utf16le" : "utf8");
+  // UTF-16 keys are NUL-terminated with two bytes, UTF-8 with one.
+  const terminator = wide ? Buffer.from([0, 0]) : Buffer.from([0]);
+  // Key info stores the key length; for UTF-16 that is a character count.
+  const keyLength = (key: string) => (wide ? key.length : encodeKey(key).length);
+
   const blocks: { key: string; start: number }[][] = [];
   const recordParts: Buffer[] = [];
   let recordOffset = 0;
@@ -133,7 +144,7 @@ const buildMdx = (groups: { key: string; definition: string }[][]) => {
   const keyBlockBuffers = blocks.map((keys) => {
     const parts: Buffer[] = [];
     for (const item of keys) {
-      parts.push(u64(item.start), Buffer.from(item.key, "utf8"), Buffer.from([0]));
+      parts.push(u64(item.start), encodeKey(item.key), terminator);
     }
     return Buffer.concat([u32(0), u32(0), Buffer.concat(parts)]);
   });
@@ -141,14 +152,14 @@ const buildMdx = (groups: { key: string; definition: string }[][]) => {
 
   const infoParts: Buffer[] = [];
   blocks.forEach((keys, index) => {
-    const first = Buffer.from(keys[0].key, "utf8");
-    const last = Buffer.from(keys[keys.length - 1].key, "utf8");
+    const first = keys[0].key;
+    const last = keys[keys.length - 1].key;
     infoParts.push(
       u64(keys.length),
-      u16(first.length),
-      Buffer.concat([first, Buffer.from([0])]),
-      u16(last.length),
-      Buffer.concat([last, Buffer.from([0])]),
+      u16(keyLength(first)),
+      Buffer.concat([encodeKey(first), terminator]),
+      u16(keyLength(last)),
+      Buffer.concat([encodeKey(last), terminator]),
       u64(keyBlockBuffers[index].length),
       u64(keyBlockBuffers[index].length - 8)
     );
@@ -156,7 +167,7 @@ const buildMdx = (groups: { key: string; definition: string }[][]) => {
   const keyInfo = Buffer.concat(infoParts);
 
   const xml = Buffer.from(
-    '<Dictionary Title="Test MDX" GeneratedByEngineVersion="2.0" RequiredEngineVersion="2.0" Encrypted="No" Encoding="UTF-8" Format="Html"/>',
+    `<Dictionary Title="Test MDX" GeneratedByEngineVersion="2.0" RequiredEngineVersion="2.0" Encrypted="No" Encoding="${encoding}" Format="Html"/>`,
     "utf16le"
   );
   const header = Buffer.concat([u32(xml.length), xml, u32(0)]);
@@ -193,6 +204,13 @@ const buildMdx = (groups: { key: string; definition: string }[][]) => {
     recordBlock,
   ]);
 };
+
+const buildMdx = (groups: { key: string; definition: string }[][]) =>
+  buildMdict(groups, "UTF-8");
+
+/** Builds a minimal MDD resource bundle (UTF-16 keys, stored). */
+const buildMdd = (groups: { key: string; definition: string }[][]) =>
+  buildMdict(groups, "UTF-16");
 
 afterAll(async () => {
   clearDictCache();
@@ -287,6 +305,66 @@ describe("dictionary helper functions", () => {
     expect(bundles[0].idx.name).toBe("demo.idx.gz");
     expect(bundles[0].dict.isDictZip).toBe(true);
   });
+
+  it("pairs an mdd whose name only differs by spaces and punctuation", () => {
+    const { bundles, orphans } = _internal.groupBundlesByStem([
+      "C:\\dicts\\牛津高阶英汉双解 第7版.mdx",
+      "C:\\dicts\\牛津高阶英汉双解+第7版.mdd",
+    ]);
+    expect(orphans).toHaveLength(0);
+    expect(bundles).toHaveLength(1);
+    expect(bundles[0].kind).toBe("mdict");
+    expect(bundles[0].mdd).toHaveLength(1);
+    expect(bundles[0].mdd[0].name).toBe("牛津高阶英汉双解+第7版.mdd");
+  });
+
+  it("keeps an mdd that matches no mdx as an orphan", () => {
+    const { bundles, orphans } = _internal.groupBundlesByStem([
+      "C:\\dicts\\牛津高阶英汉双解.mdx",
+      "C:\\dicts\\柯林斯高阶.mdd",
+    ]);
+    expect(bundles).toHaveLength(1);
+    expect(bundles[0].mdd).toHaveLength(0);
+    expect(orphans.map((file: any) => file.name)).toEqual([
+      "柯林斯高阶.mdd",
+    ]);
+  });
+
+  it("does not pair an mdd that only extends the stem with alphanumerics", () => {
+    const { bundles, orphans } = _internal.groupBundlesByStem([
+      "C:\\dicts\\demo.mdx",
+      "C:\\dicts\\demo2.mdd",
+    ]);
+    expect(bundles[0].mdd).toHaveLength(0);
+    expect(orphans.map((file: any) => file.name)).toEqual(["demo2.mdd"]);
+  });
+
+  it("pairs numbered mdd companions with the mdx", () => {
+    const { bundles, orphans } = _internal.groupBundlesByStem([
+      "C:\\dicts\\demo.mdx",
+      "C:\\dicts\\demo.mdd",
+      "C:\\dicts\\demo.1.mdd",
+      "C:\\dicts\\demo.2.mdd",
+    ]);
+    expect(orphans).toHaveLength(0);
+    expect(bundles).toHaveLength(1);
+    expect(bundles[0].mdd.map((file: any) => file.name)).toEqual([
+      "demo.mdd",
+      "demo.1.mdd",
+      "demo.2.mdd",
+    ]);
+  });
+
+  it("pairs an mdd separated from the stem by a delimiter", () => {
+    const { bundles, orphans } = _internal.groupBundlesByStem([
+      "C:\\dicts\\demo.mdx",
+      "C:\\dicts\\demo_audio.mdd",
+    ]);
+    expect(orphans).toHaveLength(0);
+    expect(bundles[0].mdd.map((file: any) => file.name)).toEqual([
+      "demo_audio.mdd",
+    ]);
+  });
 });
 
 describe("MDict encryption handling", () => {
@@ -298,16 +376,13 @@ describe("MDict encryption handling", () => {
         `Title="Demo" Format="Html" Encrypted="${encrypted}"`
       )
     );
-    return _internal.describeBundle(
-      {
-        kind: "mdict",
-        stem: "demo",
-        mdx: { name: "demo.mdx" },
-        mdd: [],
-        css: [],
-      },
-      dir
-    );
+    return _internal.describeBundle({
+      kind: "mdict",
+      stem: "demo",
+      mdx: { name: "demo.mdx", absPath: path.join(dir, "demo.mdx") },
+      mdd: [],
+      css: [],
+    });
   };
 
   it("treats Encrypted=2 as supported", async () => {
@@ -470,6 +545,7 @@ describe("StarDict import and lookup", () => {
       idx: "demo.idx.gz",
       dict: "demo.dict",
     });
+    expect(dict.wordCount).toBe(1);
 
     const lookup = await lookupDictionary({
       storagePath: storage,
@@ -478,6 +554,132 @@ describe("StarDict import and lookup", () => {
     });
     expect(lookup.ok).toBe(true);
     expect(lookup.content).toBe("a greeting");
+  });
+});
+
+describe("dictionary metadata", () => {
+  const writeStarDict = async (source: string) => {
+    const files = buildStarDictBundle([
+      ["hello", "a greeting"],
+      ["world", "the earth"],
+    ]);
+    const paths = [
+      path.join(source, "demo.ifo"),
+      path.join(source, "demo.idx"),
+      path.join(source, "demo.dict"),
+    ];
+    await writeFile(paths[0], files.ifo);
+    await writeFile(paths[1], files.idx);
+    await writeFile(paths[2], files.dict);
+    return { files, paths };
+  };
+
+  it("stores the headword count, size and content id", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    const { files, paths } = await writeStarDict(source);
+
+    const result = await importDictionaryBundles(storage, paths);
+    const dict = result.imported[0];
+    expect(dict.wordCount).toBe(2);
+    expect(dict.size).toBe(
+      files.ifo.length + files.idx.length + files.dict.length
+    );
+    expect(dict.contentId).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("counts MDict headwords from the key header", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    await writeFile(
+      path.join(source, "demo.mdx"),
+      buildMdx([
+        [
+          { key: "run", definition: "run definition" },
+          { key: "walk", definition: "walk definition" },
+        ],
+        [{ key: "zebra", definition: "zebra definition" }],
+      ])
+    );
+
+    const result = await importDictionaryBundles(storage, [
+      path.join(source, "demo.mdx"),
+    ]);
+    expect(result.imported[0].wordCount).toBe(3);
+    expect(result.imported[0].size).toBeGreaterThan(0);
+  });
+
+  it("counts DICT headwords from the index", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    const index = "hello\tAA\tAK\n";
+    await writeFile(path.join(source, "demo.index"), index);
+    await writeFile(path.join(source, "demo.dict"), "0123456789");
+
+    const result = await importDictionaryBundles(storage, [
+      path.join(source, "demo.index"),
+      path.join(source, "demo.dict"),
+    ]);
+    expect(result.imported[0]).toMatchObject({
+      kind: "dict",
+      name: "demo",
+      wordCount: 1,
+      size: Buffer.byteLength(index) + 10,
+    });
+  });
+
+  it("stores the size and headword count of a downloaded dictionary", async () => {
+    const storage = await makeTempDir();
+    const result = await importDictionaryBuffer(storage, {
+      id: "cloud-1",
+      name: "Cloud MDX",
+      extension: "mdx",
+      buffer: buildMdx([[{ key: "apple", definition: "apple definition" }]]),
+    });
+    expect(result.dict).toMatchObject({ wordCount: 1 });
+    expect(result.dict.size).toBeGreaterThan(0);
+  });
+
+  it("refuses to import the same dictionary twice", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    const { paths } = await writeStarDict(source);
+
+    const first = await importDictionaryBundles(storage, paths);
+    const existing = [
+      { name: first.imported[0].name, contentId: first.imported[0].contentId },
+    ];
+    const second = await importDictionaryBundles(storage, paths, existing);
+
+    expect(second.ok).toBe(false);
+    expect(second.imported).toEqual([]);
+    expect(second.duplicates).toEqual([first.imported[0].name]);
+    // The refused bundle leaves no directory behind.
+    expect(await readdir(path.join(storage, "dict"))).toHaveLength(1);
+  });
+
+  it("refuses a dictionary imported before content ids existed", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    const { paths } = await writeStarDict(source);
+
+    const result = await importDictionaryBundles(storage, paths, [
+      { name: "test dictionary", contentId: "" },
+    ]);
+    expect(result.imported).toEqual([]);
+    expect(result.duplicates).toEqual(["Test Dictionary"]);
+  });
+
+  it("keeps a dictionary whose name repeats but content differs", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    const { paths } = await writeStarDict(source);
+
+    const result = await importDictionaryBundles(storage, paths, [
+      { name: "Test Dictionary", contentId: "0".repeat(64) },
+    ]);
+    expect(result.duplicates).toEqual([]);
+    expect(result.imported).toHaveLength(1);
   });
 });
 
@@ -698,6 +900,80 @@ describe("MDict lookup", () => {
   });
 });
 
+describe("MDD resource bundles", () => {
+  const decode = (definition: string) =>
+    Buffer.from(definition, "base64").toString("utf8");
+
+  it("locates resources without parsing every key block", async () => {
+    const source = await makeTempDir();
+    const file = path.join(source, "demo.mdd");
+    await writeFile(
+      file,
+      buildMdd([
+        [
+          { key: "\\a.gif", definition: "AAA" },
+          { key: "\\b.gif", definition: "BBB" },
+        ],
+        [{ key: "\\c.gif", definition: "CCC" }],
+      ])
+    );
+
+    const mdd = new _internal.LazyMdd(file);
+    // The whole key list is what the eager parse costs; it must stay empty.
+    expect(mdd.keywordList).toHaveLength(0);
+    expect(decode(mdd.locate("\\b.gif").definition)).toBe("BBB");
+    expect(decode(mdd.locate("\\c.gif").definition)).toBe("CCC");
+    expect(mdd.locate("\\missing.gif").definition).toBeNull();
+  });
+
+  it("falls back to eager parsing when block last keys are out of order", async () => {
+    const source = await makeTempDir();
+    const file = path.join(source, "unordered.mdd");
+    await writeFile(
+      file,
+      buildMdd([
+        [{ key: "\\z.gif", definition: "ZZZ" }],
+        [{ key: "\\a.gif", definition: "AAA" }],
+      ])
+    );
+
+    const mdd = new _internal.LazyMdd(file);
+    expect(mdd.keywordList.length).toBeGreaterThan(0);
+    expect(decode(mdd.locate("\\a.gif").definition)).toBe("AAA");
+  });
+
+  it("inlines mdd resources through an imported bundle", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    await writeFile(
+      path.join(source, "pic.mdx"),
+      buildMdx([[{ key: "alpha", definition: '<img src="pic/a.png">' }]])
+    );
+    await writeFile(
+      path.join(source, "pic.mdd"),
+      buildMdd([[{ key: "\\pic\\a.png", definition: "PNGDATA" }]])
+    );
+
+    const imported = await importDictionaryBundles(storage, [
+      path.join(source, "pic.mdx"),
+      path.join(source, "pic.mdd"),
+    ]);
+    expect(imported.ok).toBe(true);
+    const dict = imported.imported[0];
+    expect(dict.files.mdd).toHaveLength(1);
+
+    const result = await lookupDictionary({
+      storagePath: storage,
+      dictId: dict.id,
+      word: "alpha",
+    });
+    expect(result.ok).toBe(true);
+    // The exact payload of `\pic\a.png`, so a missing resource cannot pass.
+    expect(result.content).toContain("data:image/png;base64,UE5HREFUQQ==");
+    expect(result.content).not.toContain("pic/a.png");
+  });
+});
+
 describe("legacy dictionary migration", () => {
   it("moves loose files into a timestamp directory", async () => {
     const storage = await makeTempDir();
@@ -737,5 +1013,250 @@ describe("legacy dictionary migration", () => {
     ]);
     expect(result.migrated).toEqual([]);
     expect(result.removedIds).toEqual(["999"]);
+  });
+});
+
+describe("Dictionary stylesheets", () => {
+  const { scopeCss, collectStylesheetHrefs } = _internal;
+
+  it("collects stylesheet links from an entry", () => {
+    const hrefs = collectStylesheetHrefs(
+      '<link rel="stylesheet" href="p.css"/><link rel="icon" href="favicon.ico"><link type="text/css" rel="Stylesheet" href="v.css">'
+    );
+    expect(hrefs).toEqual(["p.css", "v.css"]);
+  });
+
+  it("scopes every selector to the entry container", () => {
+    const css = scopeCss(
+      'body{margin:0}.x,.y{color:red}@media screen{.z{top:0}}@font-face{font-family:F}@import url(1.css);',
+      ".dict-entry"
+    );
+    expect(css).toContain(".dict-entry{margin:0}");
+    expect(css).toContain(".dict-entry .x,.dict-entry .y{color:red}");
+    expect(css).toContain("@media screen{.dict-entry .z{top:0}}");
+    expect(css).toContain("@font-face{font-family:F}");
+    expect(css).not.toContain("@import");
+  });
+
+  it("drops leading comments before scoping", () => {
+    const css = scopeCss("/* header */ body{margin:0}.x{color:red}", ".dict-entry");
+    expect(css).toBe(".dict-entry{margin:0}.dict-entry .x{color:red}");
+  });
+
+  it("keeps braces inside strings intact", () => {
+    const css = scopeCss('.x:after{content:"}"}.y{color:blue}', ".dict-entry");
+    expect(css).toBe(
+      '.dict-entry .x:after{content:"}"}.dict-entry .y{color:blue}'
+    );
+  });
+
+  it("does not double-scope selectors that already start with the scope", () => {
+    const css = scopeCss(".dict-entry .x{color:red}", ".dict-entry");
+    expect(css).toBe(".dict-entry .x{color:red}");
+  });
+});
+
+describe("MDict sidecar assets", () => {
+  const PNG = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64"
+  );
+
+  it("pairs css and image files with the dictionary", () => {
+    const { bundles, orphans } = _internal.groupBundlesByStem([
+      "C:/dicts/demo.mdx",
+      "C:/dicts/p.css",
+      "C:/dicts/v.png",
+      "C:/dicts/cover.jpg",
+    ]);
+    expect(orphans).toHaveLength(0);
+    expect(bundles).toHaveLength(1);
+    expect(bundles[0].css.map((file: any) => file.name)).toEqual(["p.css"]);
+    expect(bundles[0].images.map((file: any) => file.name)).toEqual([
+      "v.png",
+      "cover.jpg",
+    ]);
+  });
+
+  it("inlines stylesheets and folder images into the entry", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    await writeFile(
+      path.join(source, "demo.mdx"),
+      buildMdx([
+        [
+          {
+            key: "apple",
+            definition:
+              '<link rel="stylesheet" href="p.css"/><div class="hw">apple</div><img src="v.png">',
+          },
+        ],
+      ])
+    );
+    await writeFile(path.join(source, "p.css"), ".hw{font-weight:bold}");
+    await writeFile(path.join(source, "v.png"), PNG);
+
+    const result = await importDictionaryBundles(storage, [
+      path.join(source, "demo.mdx"),
+      path.join(source, "p.css"),
+      path.join(source, "v.png"),
+    ]);
+    expect(result.ok).toBe(true);
+    const dict = result.imported[0];
+    expect(dict.files.css).toEqual(["p.css"]);
+    expect(dict.files.images).toEqual(["v.png"]);
+
+    const lookup = await lookupDictionary({
+      storagePath: storage,
+      dictId: dict.id,
+      word: "apple",
+    });
+    expect(lookup.ok).toBe(true);
+    expect(lookup.content).toContain(
+      '<div class="dict-entry"><style>.dict-entry .hw{font-weight:bold}</style>'
+    );
+    expect(lookup.content).toContain(
+      `data:image/png;base64,${PNG.toString("base64")}`
+    );
+  });
+
+  it("leaves entries untouched when the dictionary ships no assets", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    await writeFile(
+      path.join(source, "demo.mdx"),
+      buildMdx([[{ key: "apple", definition: "<b>apple</b>" }]])
+    );
+    const result = await importDictionaryBundles(storage, [
+      path.join(source, "demo.mdx"),
+    ]);
+    const lookup = await lookupDictionary({
+      storagePath: storage,
+      dictId: result.imported[0].id,
+      word: "apple",
+    });
+    expect(lookup.content).toBe("<b>apple</b>");
+  });
+});
+
+describe("Inline dictionary styles", () => {
+  it("keeps <style> blocks from the entry instead of dropping them", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    await writeFile(
+      path.join(source, "demo.mdx"),
+      buildMdx([
+        [
+          {
+            key: "apple",
+            definition:
+              '<style>body{margin:0}.hw{font-weight:bold}</style><div class="hw">apple</div>',
+          },
+        ],
+      ])
+    );
+    const imported = await importDictionaryBundles(storage, [
+      path.join(source, "demo.mdx"),
+    ]);
+    const lookup = await lookupDictionary({
+      storagePath: storage,
+      dictId: imported.imported[0].id,
+      word: "apple",
+    });
+    expect(lookup.ok).toBe(true);
+    expect(lookup.content).toContain(
+      '<div class="dict-entry"><style>.dict-entry{margin:0}.dict-entry .hw{font-weight:bold}</style>'
+    );
+    expect(lookup.content).not.toContain("<style>body");
+  });
+
+  it("scopes <style> blocks with non-canonical closing tags", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    const styles = [
+      "<style>body{margin:0}.hw{font-weight:bold}</style >",
+      "<style>body{margin:0}.hw{font-weight:bold}</style\t>",
+      "<style>body{margin:0}.hw{font-weight:bold}</style foo>",
+      "<STYLE>body{margin:0}.hw{font-weight:bold}</STYLE/>",
+    ];
+    await writeFile(
+      path.join(source, "demo.mdx"),
+      buildMdx([
+        styles.map((style, index) => ({
+          key: `word${index}`,
+          definition: `<div class="hw">apple</div>${style}`,
+        })),
+      ])
+    );
+    const imported = await importDictionaryBundles(storage, [
+      path.join(source, "demo.mdx"),
+    ]);
+    const dictId = imported.imported[0].id;
+    for (let index = 0; index < styles.length; index++) {
+      const lookup = await lookupDictionary({
+        storagePath: storage,
+        dictId,
+        word: `word${index}`,
+      });
+      expect(lookup.ok).toBe(true);
+      expect(lookup.content).toContain(
+        '<div class="dict-entry"><style>.dict-entry{margin:0}.dict-entry .hw{font-weight:bold}</style>'
+      );
+      expect(lookup.content).not.toContain("<style>body");
+      expect(lookup.content).toContain('<div class="hw">apple</div>');
+    }
+  });
+
+  it("drops unclosed <style> blocks instead of leaking them", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    await writeFile(
+      path.join(source, "demo.mdx"),
+      buildMdx([
+        [
+          {
+            key: "apple",
+            definition:
+              '<div class="hw">apple</div><style>body{visibility:hidden}',
+          },
+        ],
+      ])
+    );
+    const imported = await importDictionaryBundles(storage, [
+      path.join(source, "demo.mdx"),
+    ]);
+    const lookup = await lookupDictionary({
+      storagePath: storage,
+      dictId: imported.imported[0].id,
+      word: "apple",
+    });
+    expect(lookup.ok).toBe(true);
+    expect(lookup.content).toBe('<div class="hw">apple</div>');
+  });
+
+  it("drops script and keeps the entry content", async () => {
+    const storage = await makeTempDir();
+    const source = await makeTempDir();
+    await writeFile(
+      path.join(source, "demo.mdx"),
+      buildMdx([
+        [
+          {
+            key: "apple",
+            definition:
+              '<div onclick="alert(1)">apple</div><script>alert(2)</script>',
+          },
+        ],
+      ])
+    );
+    const imported = await importDictionaryBundles(storage, [
+      path.join(source, "demo.mdx"),
+    ]);
+    const lookup = await lookupDictionary({
+      storagePath: storage,
+      dictId: imported.imported[0].id,
+      word: "apple",
+    });
+    expect(lookup.content).toBe('<div onclick="alert(1)">apple</div>');
   });
 });

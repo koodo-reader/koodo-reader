@@ -52,8 +52,18 @@ const installedTypeOrder: Record<string, number> = {
   ocr: 3,
 };
 
+const pluginTypeIcons: Record<string, string> = {
+  translation: "translation",
+  dictionary: "dict",
+  voice: "speaker",
+  ocr: "search-book",
+};
+
+const getPluginTypeIcon = (type: string) =>
+  pluginTypeIcons[type] ?? "ai-assist";
+
 const SettingDialog = () => {
-  const plugins = useAppStore((s) => s.manager.plugins);
+  const plugins = useAppStore((s) => s.manager.plugins) || [];
   const handleFetchPlugins = useAppStore((s) => s.handleFetchPlugins);
   const pluginSettingTab = useAppStore((s) => s.manager.pluginSettingTab);
   const handlePluginSettingTab = useAppStore((s) => s.handlePluginSettingTab);
@@ -266,9 +276,7 @@ const SettingDialog = () => {
         >
           <textarea
             name="url"
-            placeholder={t(
-              "Paste the code of the plugin here, check out document to learn how to get more plugins"
-            )}
+            placeholder={t("Paste the code of the plugin here")}
             id="voice-add-content-box"
             className="voice-add-content-box"
             onContextMenu={() => {
@@ -391,17 +399,6 @@ const SettingDialog = () => {
               >
                 <Trans>Cancel</Trans>
               </div>
-              <div
-                className="voice-add-cancel"
-                style={{ marginRight: "10px" }}
-                onClick={() => {
-                  openExternalUrl(
-                    getWebsiteUrl() + getWebsiteLang() + "/plugin"
-                  );
-                }}
-              >
-                <Trans>Document</Trans>
-              </div>
             </div>
           </div>
         </div>
@@ -431,15 +428,9 @@ const SettingDialog = () => {
               <div className="setting-dialog-new-title" key={item.key}>
                 <span>
                   <span
-                    className={`icon-${
-                      item.type === "dictionary"
-                        ? "dict"
-                        : item.type === "voice"
-                          ? "speaker"
-                          : item.type === "translation" || item.type === "ocr"
-                            ? "translation"
-                            : "ai-assist"
-                    } setting-plugin-icon`}
+                    className={`icon-${getPluginTypeIcon(
+                      item.type
+                    )} setting-plugin-icon`}
                   ></span>
                   <span className="setting-plugin-name">
                     {getBuiltinPluginLocalizedName(item.key, i18n.language) ??
@@ -527,16 +518,9 @@ const SettingDialog = () => {
               <div className="setting-dialog-new-title">
                 <span>
                   <span
-                    className={`icon-${
-                      item.plugin.type === "dictionary"
-                        ? "dict"
-                        : item.plugin.type === "voice"
-                          ? "speaker"
-                          : item.plugin.type === "translation" ||
-                              item.plugin.type === "ocr"
-                            ? "translation"
-                            : "ai-assist"
-                    } setting-plugin-icon`}
+                    className={`icon-${getPluginTypeIcon(
+                      item.plugin.type
+                    )} setting-plugin-icon`}
                   ></span>
                   <span className="setting-plugin-name">{t(item.name)}</span>
                 </span>
@@ -696,14 +680,6 @@ const SettingDialog = () => {
 
       {!window.electronAPI?.runtime?.windowsStore && (
         <div className="setting-dialog-new-plugin">
-          <span
-            style={{ textDecoration: "underline", marginRight: "20px" }}
-            onClick={() => {
-              openExternalUrl(getPluginTutorialUrl());
-            }}
-          >
-            <Trans>Visit online version</Trans>
-          </span>
           <span
             style={{ textDecoration: "underline" }}
             onClick={() => {

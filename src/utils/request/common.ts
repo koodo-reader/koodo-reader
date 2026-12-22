@@ -92,6 +92,53 @@ export const aiRequest = async (
   };
 };
 
+// 模型级别的自定义请求参数配置
+export interface AICustomRequestParams {
+  isCustomAIRequestParams?: boolean;
+  customAIRequestParams?: string;
+}
+
+// 某个厂商内置的关闭思考参数，用于表单预填；没有对应厂商时填空串
+export const getDefaultAIRequestParams = (providerId: string): string => {
+  const params = CommonTool.getDisableThinkingParams(providerId || "");
+  if (!params || Object.keys(params).length === 0) {
+    return "";
+  }
+  return JSON.stringify(params, null, 2);
+};
+
+// 解析用户为单个模型填写的自定义参数，必须是纯对象
+const parseCustomAIRequestParams = (
+  customParams: string
+): Record<string, any> => {
+  let parsed: any;
+  try {
+    parsed = JSON.parse(customParams);
+  } catch {
+    console.warn("Invalid custom AI request parameters, ignored");
+    return {};
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return {};
+  }
+  return parsed;
+};
+
+// 关闭思考的请求参数：模型开启自定义后完全以用户配置为准，不再使用内置参数
+export const getAIRequestParams = (
+  providerId: string,
+  customRequestParams?: AICustomRequestParams
+): Record<string, any> => {
+  if (!customRequestParams?.isCustomAIRequestParams) {
+    return CommonTool.getDisableThinkingParams(providerId);
+  }
+  const customParams = customRequestParams.customAIRequestParams || "";
+  if (!customParams.trim()) {
+    return {};
+  }
+  return parseCustomAIRequestParams(customParams);
+};
+
 export const chatStream = async (
   url: string,
   providerId: string,
@@ -99,7 +146,8 @@ export const chatStream = async (
   model: string,
   prompt: string,
   chat: any[],
-  onMessage: (result) => void
+  onMessage: (result) => void,
+  customRequestParams?: AICustomRequestParams
 ) => {
   const messages = [...chat, { role: "user", content: prompt }].slice(-5);
   const chatUrl = url + "/chat/completions";
@@ -111,7 +159,7 @@ export const chatStream = async (
     model,
     messages,
     stream: true,
-    ...CommonTool.getDisableThinkingParams(providerId || ""),
+    ...getAIRequestParams(providerId || "", customRequestParams),
   });
 
   return new Promise<{ done: boolean }>((resolve, reject) => {

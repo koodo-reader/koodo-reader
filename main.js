@@ -25,6 +25,11 @@ const store = new Store();
 const fs = require("fs");
 const fsExtra = require("fs-extra");
 const nodeCrypto = require("crypto");
+const {
+  createReaderFileAccess,
+  getDirSize,
+  normalizeFileData,
+} = require("./src/utils/main/fs-util");
 const yauzl = require("yauzl");
 const tarStream = require("tar-stream"); 
 const {
@@ -39,6 +44,9 @@ const {
   checkCloudUrl,
   testProxyConnection,
 } = require("./src/utils/main/network-util");
+const {
+  createSystemProxyAgent,
+} = require("./src/utils/main/system-proxy-agent");
 const {
   backupToPath,
   restoreFromPath,
@@ -60,6 +68,9 @@ const {
   promptBiometricAuth,
 } = require("./src/utils/main/biometric-util");
 const { getVoicePlugin } = require("./src/utils/plugins/main/registry");
+const {
+  createCustomVoiceSandbox,
+} = require("./src/utils/plugins/main/voice/customVoiceSandbox");
 const ttsCacheUtil = require("./src/utils/plugins/main/voice/ttsCache");
 let dictReaderModule = null;
 const getDictReader = () => {
@@ -72,29 +83,6 @@ const configDir = app.getPath("userData");
 const dirPath = path.join(configDir, "uploads");
 // 数据目录（即渲染进程的 getStorageLocation，见 "storage-location"）
 const dataPath = path.join(dirPath, "data");
-// 递归计算目录大小（字节），不存在或出错时返回 0
-const getDirSize = (targetPath) => {
-  if (!fs.existsSync(targetPath)) {
-    return 0;
-  }
-  try {
-    const stat = fs.statSync(targetPath);
-    if (stat.isFile()) {
-      return stat.size;
-    }
-    const entries = fs.readdirSync(targetPath, { withFileTypes: true });
-    return entries.reduce((total, entry) => {
-      const entryPath = path.join(targetPath, entry.name);
-      if (entry.isDirectory()) {
-        return total + getDirSize(entryPath);
-      }
-      return total + (fs.statSync(entryPath).size || 0);
-    }, 0);
-  } catch (error) {
-    console.error("Error calculating directory size:", error);
-    return 0;
-  }
-};
 // 听书缓存目录
 const getTTSCacheDirPath = () => path.join(dirPath, "tts");
 // 临时缓存目录：漫画解包、OCR 结果、整页翻译缓存与书籍导入临时文件
@@ -105,6 +93,9 @@ const getTempCacheDirPaths = () => [
   path.join(dataPath, "temp"),
 ];
 const customVoicePluginCache = new Map();
+const customVoiceSandbox = createCustomVoiceSandbox({
+  appPath: app.getAppPath(),
+});
 const resolveCustomVoicePlugin = ({ script, scriptSHA256, pluginKey } = {}) => {
   if (
     typeof script !== "string" ||
@@ -122,20 +113,27 @@ const resolveCustomVoicePlugin = ({ script, scriptSHA256, pluginKey } = {}) => {
   if (hash !== scriptSHA256.toLowerCase()) {
     throw new Error("Custom voice plugin verification failed");
   }
-  delete global.getAudioPath;
-  delete global.getTTSVoice;
-  // eslint-disable-next-line no-eval
-  eval(script);
-  if (typeof global.getAudioPath !== "function") {
-    throw new Error("Invalid custom voice plugin script");
-  }
+  // 插件脚本只在沙箱子进程中执行，文件读写限制在 dirPath/tts
   const resolved = {
     script,
     scriptSHA256: hash,
     pluginKey,
-    getAudioPath: global.getAudioPath,
-    getTTSVoice:
-      typeof global.getTTSVoice === "function" ? global.getTTSVoice : undefined,
+    getAudioPath: (text, speed, pluginDirPath, config) =>
+      customVoiceSandbox.invoke({
+        script,
+        scriptSHA256: hash,
+        dirPath: pluginDirPath,
+        method: "getAudioPath",
+        args: [text, speed, pluginDirPath, config],
+      }),
+    getTTSVoice: (config) =>
+      customVoiceSandbox.invoke({
+        script,
+        scriptSHA256: hash,
+        dirPath,
+        method: "getTTSVoice",
+        args: [config],
+      }),
   };
   customVoicePluginCache.set(scriptSHA256, resolved);
   return resolved;
@@ -153,6 +151,18 @@ let mainView;
 //multi tab
 // let mainViewList = []
 let readerWindowReadyToClose = false;
+// 透明窗口的 isFullScreen() 在 Windows 上始终返回 false，无法用来判断是否全屏
+let readerWindowIsFullScreen = false;
+// 阅读器窗口（以及“在主窗口打开图书”时的 WebContentsView）只允许在应用
+// 数据目录/当前书库目录内读写；build/lib 和当前书籍文件只读。主窗口本身
+// 不受影响。具体实现见 src/utils/main/fs-util.js。
+const readerFileAccess = createReaderFileAccess({
+  dataRoot: dirPath,
+  appPath: app.getAppPath(),
+  platform: process.platform,
+  isTrustedSender: (sender) =>
+    Boolean(mainWin && sender === mainWin.webContents),
+});
 let chatWindow;
 let dbConnection = {};
 let syncUtilCache = {};
@@ -395,12 +405,15 @@ const getReaderWindowChromeOptions = (isMergeWord) => {
   if (isMergeWord === "yes") {
     return { frame: false };
   }
-  if (isDev) {
+  if (isDev || store.get("isUseSystemTitleBar") === "yes") {
     return { frame: true };
   }
   return { frame: false };
 };
 const bindReaderWindowState = (win) => {
+  // 记录创建时的边框形态，渲染进程据此决定是否内置最小化/最大化/关闭按钮
+  const chromeOptions = getReaderWindowChromeOptions(store.get("isMergeWord"));
+  win.hasSystemTitleBar = chromeOptions.frame;
   const sendState = (isFullScreen) => {
     if (!win || win.isDestroyed()) return;
     win.webContents.send("reader-window-state", {
@@ -519,9 +532,12 @@ const applyProxyToSession = async () => {
     // 未启用应用内代理时，跟随操作系统代理（与浏览器行为一致）。
     // 此前强制 direct 会绕过系统代理（如 Clash/v2rayN 等），导致 Electron 端
     // 直连 OCR 的 wasm/模型等境外 CDN 不可达（网页端走系统代理所以正常）。
+    // 主进程 Node 的 http/https/axios 请求同样按 session.resolveProxy
+    // 的解析结果走系统代理。
     await defaultSession.setProxy({ mode: "system" });
-    https.globalAgent = new https.Agent();
-    http.globalAgent = new http.Agent();
+    const systemProxyAgent = createSystemProxyAgent(defaultSession);
+    https.globalAgent = systemProxyAgent;
+    http.globalAgent = systemProxyAgent;
     return;
   }
   const proxyUrl = buildProxyUrl(config);
@@ -537,11 +553,10 @@ const applyProxyToSession = async () => {
   } catch (error) {
     agent = null;
   }
-  const authentication = config.username
-    ? `${encodeURIComponent(config.username)}:${encodeURIComponent(config.password || "")}@`
-    : "";
+  // Chromium 的 proxyRules 不接受 user:pass@（带凭据的规则会被整条丢弃并
+  // 回落 DIRECT），HTTP 代理认证改由下面的 app.on("login") 在 407 时提供。
   if (config.type === "http") {
-    const proxyAddress = `${authentication}${config.host}:${config.port}`;
+    const proxyAddress = `${config.host}:${config.port}`;
     await defaultSession.setProxy({
       proxyRules: `http=${proxyAddress};https=${proxyAddress}`,
     });
@@ -555,6 +570,32 @@ const applyProxyToSession = async () => {
     http.globalAgent = agent;
   }
 };
+// 渲染进程发起请求时，Chromium 无法使用 proxyRules 里的凭据，只会在收到
+// 407 后触发 login 事件；这里按当前 proxyConfig 补上 HTTP 代理的账密。
+// SOCKS5 不会走到这里（Chromium 只提供 no-auth 方法，没有 challenge 流程）。
+// 限流：密码错时 Chromium 会反复重挑战（上限 32 次才报 ERR_TOO_MANY_RETRIES），
+// 这里每个代理/认证域最多应答 3 次，避免把一个页面变成几十次错误的认证尝试。
+const proxyAuthAttempts = new Map();
+app.on("login", (event, webContents, details, authInfo, callback) => {
+  const config = store.get("proxyConfig");
+  const isHttpProxyEnabled =
+    config &&
+    config.type === "http" &&
+    config.enabled !== false &&
+    config.host &&
+    config.username;
+  if (!isHttpProxyEnabled || !authInfo.isProxy) {
+    return;
+  }
+  const attemptKey = `${authInfo.host}:${authInfo.port}|${authInfo.realm || ""}`;
+  const attempts = proxyAuthAttempts.get(attemptKey) || 0;
+  if (attempts >= 3) {
+    return;
+  }
+  proxyAuthAttempts.set(attemptKey, attempts + 1);
+  event.preventDefault();
+  callback(config.username, config.password || "");
+});
 // Simple encryption function
 const encrypt = (text, key) => {
   let result = "";
@@ -734,78 +775,12 @@ const createMainWin = () => {
       { 0: "info", 1: "info", 2: "warn", 3: "error" }[level] || "info";
     log[lvl](`[Renderer] ${message}`);
   });
-  //cancel-download-app
-  const normalizeFileData = (value) => {
-    if (value instanceof Uint8Array) return Buffer.from(value);
-    if (value instanceof ArrayBuffer) return Buffer.from(value);
-    if (ArrayBuffer.isView(value)) {
-      return Buffer.from(value.buffer, value.byteOffset, value.byteLength);
-    }
-    return value;
-  };
-  const runFileCommand = (args) => {
-    if (!args || typeof args.operation !== "string") {
-      throw new TypeError("Invalid file operation");
-    }
-    const operation = args.operation;
-    const filePath = args.path === undefined ? undefined : args.path;
-    switch (operation) {
-      case "exists":
-        return fs.existsSync(filePath);
-      case "mkdir":
-        return fs.mkdirSync(filePath, args.options || {});
-      case "read":
-        return fs.readFileSync(filePath, args.options);
-      case "write":
-        return fs.writeFileSync(
-          filePath,
-          normalizeFileData(args.data),
-          args.options
-        );
-      case "append":
-        return fs.appendFileSync(
-          filePath,
-          normalizeFileData(args.data),
-          args.options
-        );
-      case "readdir": {
-        const entries = fs.readdirSync(filePath, args.options || {});
-        return args.options && args.options.withFileTypes
-          ? entries.map((entry) => ({
-              name: entry.name,
-              isFile: entry.isFile(),
-              isDirectory: entry.isDirectory(),
-            }))
-          : entries;
-      }
-      case "stat": {
-        const stat = fs.statSync(filePath);
-        return {
-          size: stat.size,
-          mtimeMs: stat.mtimeMs,
-          isFile: stat.isFile(),
-          isDirectory: stat.isDirectory(),
-        };
-      }
-      case "unlink":
-        return fs.unlinkSync(filePath);
-      case "copyFile":
-        return fs.copyFileSync(args.source, args.destination);
-      case "rename":
-        return fs.renameSync(args.source, args.destination);
-      case "rm":
-        return fs.rmSync(filePath, args.options || {});
-      case "emptyDir":
-        return fsExtra.emptyDirSync(filePath);
-      case "copy":
-        return fsExtra.copy(args.source, args.destination);
-      default:
-        throw new Error(`Unsupported file operation: ${operation}`);
-    }
-  };
   ipcMain.on("file-command-sync", (event, args) => {
     try {
-      event.returnValue = { ok: true, value: runFileCommand(args) };
+      event.returnValue = {
+        ok: true,
+        value: readerFileAccess.runCommand(args, event && event.sender),
+      };
     } catch (error) {
       event.returnValue = {
         ok: false,
@@ -817,7 +792,9 @@ const createMainWin = () => {
       };
     }
   });
-  ipcMain.handle("file-command", async (event, args) => runFileCommand(args));
+  ipcMain.handle("file-command", async (event, args) =>
+    readerFileAccess.runCommand(args, event && event.sender)
+  );
   ipcMain.on("node-command-sync", (event, args) => {
     try {
       if (!args || typeof args.operation !== "string") {
@@ -929,7 +906,7 @@ const createMainWin = () => {
   ipcMain.handle("dict-import", async (event, args) => {
     const storagePath = args && args.storagePath;
     if (typeof storagePath !== "string" || !storagePath.trim()) {
-      return { ok: false, message: "Invalid storage path" };
+      return { ok: false, message: "Invalid storage path", duplicates: [] };
     }
     const filePaths = Array.isArray(args.filePaths)
       ? args.filePaths
@@ -937,11 +914,21 @@ const createMainWin = () => {
           .slice(0, 64)
       : [];
     if (!filePaths.length) {
-      return { ok: false, message: "No files selected" };
+      return { ok: false, message: "No files selected", duplicates: [] };
     }
+    const existing = Array.isArray(args.existing)
+      ? args.existing
+          .filter((item) => item && typeof item === "object")
+          .slice(0, 500)
+          .map((item) => ({
+            name: typeof item.name === "string" ? item.name : "",
+            contentId: typeof item.contentId === "string" ? item.contentId : "",
+          }))
+      : [];
     return await getDictReader().importDictionaryBundles(
       storagePath,
-      filePaths
+      filePaths,
+      existing
     );
   });
   ipcMain.handle("dict-import-buffer", async (event, args) => {
@@ -1032,11 +1019,20 @@ const createMainWin = () => {
         const progress = ((downloadedSize / totalSize) * 100).toFixed(2);
         const downloadedMB = (downloadedSize / 1024 / 1024).toFixed(2);
         const totalMB = (totalSize / 1024 / 1024).toFixed(2);
+        if (!mainWin || mainWin.isDestroyed()) return;
         mainWin.webContents.send("download-app-progress", {
           progress,
           downloadedMB,
           totalMB,
         });
+      });
+      // 取消下载或网络中断时，res 的 error 事件无人处理会让主进程崩溃
+      res.on("error", (err) => {
+        console.error("下载更新包失败:", err.message);
+        file.destroy();
+      });
+      file.on("error", (err) => {
+        console.error("写入更新包失败:", err.message);
       });
 
       res.pipe(file);
@@ -1074,6 +1070,11 @@ const createMainWin = () => {
         }
       });
     });
+    // 请求本身失败（断网、取消下载）时同样不能让 error 事件冒泡到主进程
+    downloadRequest.on("error", (err) => {
+      console.error("请求更新包失败:", err.message);
+      file.destroy();
+    });
   });
   ipcMain.handle("open-book", (event, config) => {
     let { url, isMergeWord, isAutoFullscreen, isAutoMaximize, isPreventSleep } =
@@ -1093,12 +1094,14 @@ const createMainWin = () => {
     if (readerWindow) {
       readerWindowList.push(readerWindow);
     }
+    readerWindowIsFullScreen = false;
     if (isAutoFullscreen === "yes" || isAutoMaximize === "yes") {
       readerWindow = new BrowserWindow({
         ...options,
         ...getReaderWindowChromeOptions(isMergeWord),
         backgroundColor: isMergeWord ? undefined : getAppBackgroundColor(),
       });
+      readerFileAccess.register(readerWindow.webContents, config, event.sender);
       readerWindow.webContents.on(
         "console-message",
         (_event, level, message) => {
@@ -1110,6 +1113,7 @@ const createMainWin = () => {
       readerWindow.loadURL(url);
       if (isAutoFullscreen === "yes") {
         readerWindow.setFullScreen(true);
+        readerWindowIsFullScreen = true;
       } else if (isAutoMaximize === "yes") {
         readerWindow.maximize();
       }
@@ -1132,6 +1136,7 @@ const createMainWin = () => {
         transparent: isMergeWord === "yes" ? true : false,
         backgroundColor: isMergeWord ? undefined : getAppBackgroundColor(),
       });
+      readerFileAccess.register(readerWindow.webContents, config, event.sender);
       readerWindow.webContents.on(
         "console-message",
         (_event, level, message) => {
@@ -1543,6 +1548,7 @@ const createMainWin = () => {
       password: type === "none" ? "" : password || "",
     };
     store.set("proxyConfig", configToStore);
+    proxyAuthAttempts.clear();
     await applyProxyToSession();
     return { ok: true };
   });
@@ -1634,6 +1640,7 @@ const createMainWin = () => {
             "rtf",
             "md",
             "fb2",
+            "umd",
             "chm",
             "cbz",
             "cbt",
@@ -1697,10 +1704,12 @@ const createMainWin = () => {
     } else {
       result = row[executeType]();
     }
+    const convertRecord = (record) =>
+      record == null ? record : SqlStatement.sqliteToJson[dbName](record);
     if (executeType === "all") {
-      return result.map((item) => SqlStatement.sqliteToJson[dbName](item));
+      return (Array.isArray(result) ? result : []).map(convertRecord);
     } else if (executeType === "get") {
-      return SqlStatement.sqliteToJson[dbName](result);
+      return convertRecord(result);
     } else {
       return result;
     }
@@ -2001,6 +2010,10 @@ const createMainWin = () => {
     }
     return "pong";
   });
+  ipcMain.handle("set-system-title-bar", async (event, config) => {
+    store.set("isUseSystemTitleBar", config.isUseSystemTitleBar);
+    return "pong";
+  });
   ipcMain.handle("open-explorer-folder", async (event, config) => {
     const { shell } = require("electron");
     if (config.isFolder) {
@@ -2106,6 +2119,7 @@ const createMainWin = () => {
     return {
       isMaximized: !!win && win.isMaximized(),
       isFullScreen: !!win && win.isFullScreen(),
+      hasSystemTitleBar: !!win && !!win.hasSystemTitleBar,
     };
   });
   ipcMain.handle("reader-window-close", (event) => {
@@ -2193,6 +2207,7 @@ const createMainWin = () => {
   ipcMain.handle("new-tab", (event, config) => {
     if (mainWin) {
       mainView = new WebContentsView(options);
+      readerFileAccess.register(mainView.webContents, config, event.sender);
       hardenAppContents(mainView.webContents);
       mainWin.contentView.addChildView(mainView);
       let { width, height } = mainWin.getContentBounds();
@@ -2260,11 +2275,17 @@ const createMainWin = () => {
   ipcMain.handle("enter-fullscreen", () => {
     if (readerWindow) {
       readerWindow.setFullScreen(true);
+      readerWindowIsFullScreen = true;
       console.info("enter full");
     }
   });
   ipcMain.handle("exit-fullscreen", () => {
     if (readerWindow && !readerWindow.isDestroyed()) {
+      // 非全屏的透明窗口（摸鱼模式）调用 setFullScreen(false)，
+      // Windows 会把它还原到 (0,0) 并按最小尺寸钳制成左上角的小窗口，
+      // 所以只在确实进入过全屏时才退出全屏
+      if (!readerWindowIsFullScreen) return;
+      readerWindowIsFullScreen = false;
       readerWindow.setFullScreen(false);
       console.info("exit full");
     }
@@ -2304,6 +2325,7 @@ const createMainWin = () => {
       console.info(powerSaveBlocker.isStarted(id));
     }
     if (readerWindow && !readerWindow.isDestroyed()) {
+      const previousReaderContents = readerWindow.webContents;
       readerWindowReadyToClose = true;
       readerWindow.close();
       const currentIsMergeWord = store.get("isMergeWord") === "yes";
@@ -2326,6 +2348,11 @@ const createMainWin = () => {
         readerWindowList.push(readerWindow);
       }
       readerWindow = new BrowserWindow(options);
+      readerWindowIsFullScreen = false;
+      readerFileAccess.copyRoots(
+        previousReaderContents,
+        readerWindow.webContents
+      );
       hardenAppContents(readerWindow.webContents);
       bindReaderWindowState(readerWindow);
       if (store.get("isAlwaysOnTop") === "yes") {
@@ -2495,6 +2522,12 @@ app.on("ready", async () => {
 });
 app.on("before-quit", () => {
   isQuitting = true;
+  // 退出时中止还在进行的更新包下载，避免响应回调继续访问已销毁的主窗口
+  if (downloadRequest) {
+    downloadRequest.destroy();
+    downloadRequest = null;
+  }
+  customVoiceSandbox.dispose();
   destroyDiscordRPC();
 });
 app.on("window-all-closed", () => {

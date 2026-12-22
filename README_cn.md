@@ -50,6 +50,7 @@
   - CAJ 文档 (**.caj**，导入时自动转换为 PDF)
   - 富文本 (**.md**, **.docx**, **.doc**, **.rtf**)
   - FB2 (**.fb2**)
+  - UMD 电子书 (**.umd**)
   - 超文本 (**.html**, **.xml**, **.xhtml**, **.mhtml**, **.htm**)
 - 支持 **Windows**，**macOS**，**Linux** ，**安卓** ，**iOS** 和 **网页版**
 - 利用 **OneDrive**, **Google Drive**, **Dropbox**, **iCloud**, **MEGA**, **pCloud**, **阿里云盘**, **百度网盘**, **115 网盘**, **Box**, **Yandex Disk**, **FTP**, **SFTP**, **SMB**, **Docker**, **WebDAV**, **对象存储** 实现数据多端同步和备份

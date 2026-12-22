@@ -248,7 +248,7 @@ class DatabaseService {
           data: key,
           storagePath: getStorageLocation(),
         });
-      return record;
+      return record ?? null;
     } else {
       let records = await this.getAllRecords(dbName);
       for (let record of records) {

@@ -6,7 +6,10 @@ import PopupMenu from "../../components/popups/popupMenu";
 import Background from "../../components/background";
 import StyleUtil from "../../utils/reader/styleUtil";
 import "./index.css";
-import { htmlMouseEvent } from "../../utils/reader/mouseEvent";
+import {
+  closeReaderDialogs,
+  htmlMouseEvent,
+} from "../../utils/reader/mouseEvent";
 import {
   setupOverlayTurn,
   teardownOverlayTurn,
@@ -42,6 +45,7 @@ import {
   isPaginatedBook,
   isReadingAidMode,
   isReadingRawPDF,
+  isRevertDirectionBook,
   saveOcrCache,
   throttle,
 } from "../../utils/common";
@@ -59,12 +63,17 @@ import { parseWithSystemOCR } from "../../utils/request/common";
 import { isElectron } from "react-device-detect";
 import axios from "axios";
 import { getBuiltinOcr } from "../../utils/plugins/rendererRegistry";
+import {
+  executeCustomOcr,
+  isCustomRendererPlugin,
+} from "../../utils/plugins/customPlugin";
 import { getBuiltinEngineOcrWorker } from "../../utils/reader/builtinOcrUtil";
 import { resolveStoredPlugin } from "../../utils/plugins/records";
 import type { PluginConfig } from "../../utils/plugins/types";
 import { useAppStore } from "../../store/useAppStore";
 
 import BookModel from "../../models/Book";
+import type PluginModel from "../../models/Plugin";
 
 export interface ViewerProps {
   book: BookModel;
@@ -338,12 +347,10 @@ const Viewer = (props: ViewerProps) => {
         pdfCrop = { top, bottom, left, right };
       }
     }
-    const ocrLangKey =
-      propsRef.current.currentBook.description.indexOf("scanned") > -1
-        ? "scannedOcrLang"
-        : "textOcrLang";
-    const isScannedBook =
-      propsRef.current.currentBook.description.indexOf("scanned") > -1;
+    const isScannedBook = !!propsRef.current.currentBook?.description?.includes(
+      "scanned"
+    );
+    const ocrLangKey = isScannedBook ? "scannedOcrLang" : "textOcrLang";
     const rawOcrEngine = getDefaultOcrEngine(propsRef.current.currentBook);
     let ocrEngine = rawOcrEngine;
     // 缓存 key 需要区分不同 OCR 插件，而渲染引擎统一用 "plugin-ocr"，两者分开维护
@@ -372,10 +379,36 @@ const Viewer = (props: ViewerProps) => {
     };
 
     const builtinOcr = getBuiltinOcr(rawOcrEngine);
-    if (builtinOcr) {
-      const record = await DatabaseService.getRecord(rawOcrEngine, "plugins");
-      const plugin = record ? await resolveStoredPlugin(record) : undefined;
-      if (plugin) {
+    // 除内置插件外，自定义 OCR 插件的 key 也会出现在 OCR 引擎配置中
+    const isOcrPluginEngine =
+      Boolean(builtinOcr) ||
+      (rawOcrEngine !== "official-ai-ocr" &&
+        rawOcrEngine !== "system-ocr" &&
+        rawOcrEngine !== "tesseract" &&
+        rawOcrEngine !== "paddle");
+    if (isOcrPluginEngine) {
+      let plugin: PluginModel | undefined;
+      try {
+        const record = await DatabaseService.getRecord(
+          rawOcrEngine,
+          "plugins"
+        );
+        plugin = record ? await resolveStoredPlugin(record) : undefined;
+      } catch (error) {
+        // 插件表查询/解析失败不能中断整本书的渲染，按未安装插件回退
+        console.error("Failed to load OCR plugin:", error);
+      }
+      const ocr =
+        builtinOcr ??
+        (plugin && plugin.type === "ocr" && isCustomRendererPlugin(plugin)
+          ? executeCustomOcr(plugin)
+          : undefined);
+      if (plugin && ocr) {
+        ocrLang = getDefaultOcrLang(
+          rawOcrEngine,
+          propsRef.current.currentBook,
+          plugin
+        );
         const pluginConfig = {
           ...(plugin.config as PluginConfig),
         } as PluginConfig;
@@ -384,7 +417,7 @@ const Viewer = (props: ViewerProps) => {
         }
         externalWorker = {
           recognize: (imageBase64: string) =>
-            builtinOcr(imageBase64, axios, pluginConfig),
+            ocr(imageBase64, axios, pluginConfig),
         };
         ocrEngine = "plugin-ocr";
       } else {
@@ -435,8 +468,9 @@ const Viewer = (props: ViewerProps) => {
           enabled: ConfigService.getReaderConfig("isTextColor") === "yes",
         },
         codeHighlight: ConfigService.getReaderConfig("codeHighlight") || "",
-        revertDirection:
-          ConfigService.getReaderConfig("revertDirection") || "no",
+        revertDirection: isRevertDirectionBook(propsRef.current.currentBook.key)
+          ? "yes"
+          : "no",
         parserRegex: getParserRegex(
           propsRef.current.currentBook.format,
           propsRef.current.currentBook.key
@@ -459,7 +493,11 @@ const Viewer = (props: ViewerProps) => {
         isHyphenation: ConfigService.getReaderConfig("isHyphenation"),
         isStartFromEven: ConfigService.getReaderConfig("isStartFromEven"),
         isShowTotalPage: ConfigService.getReaderConfig("isShowTotalPage"),
-        isAllowScript: ConfigService.getReaderConfig("isAllowScript"),
+        isAllowScript: ConfigService.getAllListConfig(
+          "allowScriptBooks"
+        ).includes(propsRef.current.currentBook.key)
+          ? "yes"
+          : "no",
         isBionic: ConfigService.getReaderConfig("isBionic"),
         isParagraphMode: ConfigService.getAllListConfig(
           "paragraphModeBooks"
@@ -505,10 +543,11 @@ const Viewer = (props: ViewerProps) => {
           ConfigService.getReaderConfig("paraSpacingValue") || "1.5",
         titleSizeValue:
           ConfigService.getReaderConfig("titleSizeValue") || "1.2",
-        isScannedPDF:
-          propsRef.current.currentBook.description.indexOf("scanned") > -1
-            ? "yes"
-            : "no",
+        isScannedPDF: propsRef.current.currentBook?.description?.includes(
+          "scanned"
+        )
+          ? "yes"
+          : "no",
         brushColor:
           ConfigService.getReaderConfig("annotationBrushColor") ||
           BRUSH_COLORS[0],
@@ -795,6 +834,7 @@ const Viewer = (props: ViewerProps) => {
       if (!doc || gestureBoundDocs.has(doc)) continue;
       gestureBoundDocs.add(doc);
       doc.addEventListener("click", () => {
+        closeReaderDialogs();
         propsRef.current.handleLeaveReader("left");
         propsRef.current.handleLeaveReader("right");
         propsRef.current.handleLeaveReader("top");

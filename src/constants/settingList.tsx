@@ -410,6 +410,12 @@ export const readingSettingList = [
     propName: "isAutoFullscreen",
   },
   {
+    isElectron: true,
+    title: "Use system title bar for book window",
+    desc: "Show the minimize, maximize and close buttons in the system title bar instead of the built-in immersive title bar. Applies to reading windows opened afterwards",
+    propName: "isUseSystemTitleBar",
+  },
+  {
     isElectron: false,
     title: "No popup when selecting texts",
     desc: "Turn it on when you want Koodo to work with other third-party translation service, right clicking on the selected text will trigger popup again",

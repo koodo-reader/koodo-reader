@@ -56,7 +56,7 @@ const PopupAssist = (props: PopupAssistProps) => {
   const originalText = useAppStore((s) => s.reader.originalText);
   const quoteText = useAppStore((s) => s.reader.quoteText);
   const htmlBook = useAppStore((s) => s.reader.htmlBook);
-  const plugins = useAppStore((s) => s.manager.plugins);
+  const plugins = useAppStore((s) => s.manager.plugins) || [];
   const isAuthed = useAppStore((s) => s.manager.isAuthed);
   const userInfo = useAppStore((s) => s.manager.userInfo);
   const handleOpenMenu = useAppStore((s) => s.handleOpenMenu);
@@ -402,7 +402,8 @@ const PopupAssist = (props: PopupAssistProps) => {
               }
               answerTextAccumulator.current += result.text;
             }
-          }
+          },
+          config
         );
         stopUpdateInterval(answerTextAccumulator.current);
         const finalAnswer = answerTextAccumulator.current;
@@ -509,8 +510,12 @@ const PopupAssist = (props: PopupAssistProps) => {
       );
       console.error(error);
       mergeState({
-        answer: t("Error happened"),
+        answer: "",
+        isWaiting: false,
       });
+    } finally {
+      stopUpdateInterval();
+      answerTextAccumulator.current = "";
     }
   };
   const handleChangeAiService = (aiService: string) => {
