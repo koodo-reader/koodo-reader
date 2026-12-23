@@ -1,7 +1,7 @@
 <div align="left">
 
 [简体中文](./README_cn.md) | [हिंदी](./README_hi.md)
-|[Português](./README_pt.md) | [Indonesian](./README_id.md) | English | [Türkçe](./README_tr.md)
+|[Português](./README_pt.md) | [Indonesian](./README_id.md) | English | [Türkçe](./README_tr.md) | [العربية](./README_ar.md)
 
 </div>
 
