@@ -83,8 +83,7 @@ const read = (res, config) => {
   return { again, reason: clean([res.status, body.code].filter(Boolean).join(" ") + `: ${body.detail || "no reason given"}`, config) };
 };
 
-// proxy: false 让 axios 使用主进程设置的系统代理 globalAgent，避免 HTTPS_PROXY 环境变量导致 HTTP 请求发到 443 端口
-const limits = { proxy: false, maxRedirects: 0, maxContentLength: 32 << 20, validateStatus: () => true, responseType: "arraybuffer" };
+const limits = { maxRedirects: 0, maxContentLength: 32 << 20, validateStatus: () => true, responseType: "arraybuffer" };
 
 // Every piece of a sentence has one order number, kept until the sentence is saved: however often it is asked for,
 // it is charged once. Only the number of an audio that has expired is dropped, so that playing it again orders it anew.
