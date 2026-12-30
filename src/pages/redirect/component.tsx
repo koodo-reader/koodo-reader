@@ -21,9 +21,19 @@ const AuthFlow = () => {
   const handleLoadingDialog = useAppStore((s) => s.handleLoadingDialog);
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [isAuthed, setIsAuthed] = useState(false);
-  const [isError, setIsError] = useState(false);
-  const [token, setToken] = useState("");
+  const initialParams: any = getLoginParamsFromUrl();
+  const initialToken = initialParams.access_token
+    ? initialParams.access_token
+    : initialParams.code
+      ? initialParams.locationid
+        ? initialParams.code + "$" + initialParams.locationid
+        : initialParams.code
+      : "";
+  const [isAuthed, setIsAuthed] = useState(
+    Boolean(initialParams.code || initialParams.access_token)
+  );
+  const [isError, setIsError] = useState(Boolean(initialParams.error));
+  const [token, setToken] = useState(initialToken);
 
   useEffect(() => {
     let params: any = getLoginParamsFromUrl();
