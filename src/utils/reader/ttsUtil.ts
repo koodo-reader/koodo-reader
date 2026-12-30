@@ -58,109 +58,27 @@ class TTSUtil {
   ) {
     this.isPaused = false;
 
+    const cacheCount = Math.min(
+      targetCacheCount,
+      audioNodeList.length - startIndex
+    );
+    // 官方 AI 语音保持原并发数 10，其它 TTS 插件并发数为 3
+    const CONCURRENT_LIMIT = isOfficialAIVoice ? 10 : 3;
     if (isOfficialAIVoice) {
-      const cacheCount = Math.min(
-        targetCacheCount,
-        audioNodeList.length - startIndex
-      );
-      // 并发执行，并发数量为3，但保证添加顺序
-      const CONCURRENT_LIMIT = 10;
       //删除index小于startIndex的缓存
       this.audioPaths = this.audioPaths.filter(
         (item) => item.index >= startIndex - 5
       );
+    }
 
-      for (let i = 0; i < cacheCount; i += CONCURRENT_LIMIT) {
-        const batch: any[] = [];
+    for (let i = 0; i < cacheCount; i += CONCURRENT_LIMIT) {
+      if (!isOfficialAIVoice && this.isPaused) break;
+      const batch: any[] = [];
 
-        for (let j = 0; j < CONCURRENT_LIMIT && i + j < cacheCount; j++) {
-          const index = startIndex + i + j;
-          if (index >= audioNodeList.length) break;
+      for (let j = 0; j < CONCURRENT_LIMIT && i + j < cacheCount; j++) {
+        const index = startIndex + i + j;
+        if (index >= audioNodeList.length) break;
 
-          // 如果已经缓存过或正在处理中，跳过
-          if (
-            this.audioPaths.find((item) => item.index === index) ||
-            this.processingIndexes.has(index)
-          ) {
-            continue;
-          }
-
-          // 标记为正在处理
-          this.processingIndexes.add(index);
-
-          const audioNode = audioNodeList[index];
-          let plugin = plugins.find(
-            (item) => item.key === audioNode.voiceEngine
-          );
-          if (!plugin) {
-            return "error";
-          }
-          let voice = (plugin.voiceList as any[]).find(
-            (voice) => voice.name === audioNode.voiceName
-          );
-          if (!voice) {
-            return "error";
-          }
-          // 创建异步任务
-          const task = this.getAudioPath(
-            audioNode.text,
-            speed,
-            audioNode.voiceEngine,
-            plugin,
-            voice,
-            isFirst
-          )
-            .then(async (res) => {
-              // 处理完成后，从处理集合中移除
-              this.processingIndexes.delete(index);
-              if (res) {
-                return { index, audioPath: res };
-              } else {
-                this.isPaused = true;
-                return null;
-              }
-            })
-            .catch((error) => {
-              // 出错时也要从处理集合中移除
-              this.processingIndexes.delete(index);
-              console.error(`Error caching audio for index ${index}:`, error);
-              return null;
-            });
-          batch.push(task);
-        }
-
-        // 等待当前批次完成
-        const batchResults = await Promise.all(batch);
-
-        // 将结果存储到 Map 中
-        for (const result of batchResults) {
-          if (result) {
-            if (this.audioPaths.find((item) => item.index === result.index)) {
-              this.audioPaths = this.audioPaths.map((item) => {
-                if (item.index === result.index) {
-                  return result;
-                } else {
-                  return item;
-                }
-              });
-            } else {
-              this.audioPaths.push(result);
-            }
-          } else {
-            this.isPaused = true;
-            return "error";
-          }
-        }
-      }
-    } else {
-      let maxCacheIndex = Math.min(
-        startIndex + targetCacheCount,
-        audioNodeList.length
-      );
-      for (let index = startIndex; index < maxCacheIndex; index++) {
-        if (this.isPaused) {
-          break;
-        }
         // 如果已经缓存过或正在处理中，跳过
         if (
           this.audioPaths.find((item) => item.index === index) ||
@@ -168,8 +86,10 @@ class TTSUtil {
         ) {
           continue;
         }
+
         // 标记为正在处理
         this.processingIndexes.add(index);
+
         const audioNode = audioNodeList[index];
         let plugin = plugins.find((item) => item.key === audioNode.voiceEngine);
         if (!plugin) {
@@ -181,21 +101,54 @@ class TTSUtil {
         if (!voice) {
           return "error";
         }
-        let audioPath = await this.getAudioPath(
+        // 创建异步任务
+        const task = this.getAudioPath(
           audioNode.text,
           speed,
           audioNode.voiceEngine,
           plugin,
           voice,
           isFirst
-        );
-        // 处理完成后，从处理集合中移除
-        this.processingIndexes.delete(index);
-        if (audioPath) {
-          this.audioPaths.push({ index: index, audioPath: audioPath });
+        )
+          .then(async (res) => {
+            // 处理完成后，从处理集合中移除
+            this.processingIndexes.delete(index);
+            if (res) {
+              return { index, audioPath: res };
+            } else {
+              this.isPaused = true;
+              return null;
+            }
+          })
+          .catch((error) => {
+            // 出错时也要从处理集合中移除
+            this.processingIndexes.delete(index);
+            console.error(`Error caching audio for index ${index}:`, error);
+            return null;
+          });
+        batch.push(task);
+      }
+
+      // 等待当前批次完成
+      const batchResults = await Promise.all(batch);
+
+      // 将结果存储到 Map 中
+      for (const result of batchResults) {
+        if (result) {
+          if (this.audioPaths.find((item) => item.index === result.index)) {
+            this.audioPaths = this.audioPaths.map((item) => {
+              if (item.index === result.index) {
+                return result;
+              } else {
+                return item;
+              }
+            });
+          } else {
+            this.audioPaths.push(result);
+          }
         } else {
           this.isPaused = true;
-          break;
+          return "error";
         }
       }
     }

@@ -815,6 +815,7 @@ const TextToSpeech = () => {
       if (stateRef.current.isPaused || !stateRef.current.isAudioOn) return;
       setState({ currentIndex: index });
       let node = nodeListRef.current[index];
+      const isOfficialAIVoice = node.voiceEngine === "official-ai-voice-plugin";
       let style = highlightUtilRef.current.buildTtsHighlightStyle(
         isReadingRawPDF(currentBook),
         ConfigService.getReaderConfig("textOrientation") === "vertical"
@@ -828,7 +829,7 @@ const TextToSpeech = () => {
           nodeListRef.current,
           10,
           true,
-          node.voiceEngine === "official-ai-voice-plugin"
+          isOfficialAIVoice
         );
         toast.dismiss("tts-load");
         if (result === "error") {
@@ -848,9 +849,9 @@ const TextToSpeech = () => {
         speed * 100 - 100,
         plugins,
         nodeListRef.current,
-        20,
+        isOfficialAIVoice ? 20 : 10,
         false,
-        node.voiceEngine === "official-ai-voice-plugin"
+        isOfficialAIVoice
       );
       let res = await handleSpeech(index);
       if (res === "error") {
