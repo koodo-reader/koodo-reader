@@ -808,21 +808,37 @@ export const useAppStore = create<AppState>()((set, get) => {
           if (ConfigService.getReaderConfig("isDisableAI") !== "yes") {
             let sortedVoiceList = [
               ...KookitConfig.OfficialVoiceList.map((item) => {
+                const isSelfHosted =
+                  KookitConfig.SelfHostedVoiceList.includes(item.name);
                 return {
                   ...item,
                   provider: "Kokoro",
+                  isFree: isSelfHosted && isAuthed,
                   isLimitedFree:
-                    KookitConfig.SelfHostedVoiceList.includes(item.name) &&
+                    !isSelfHosted &&
+                    KookitConfig.EdgeVoiceList.includes(item.name) &&
                     isAuthed,
                 };
               }),
               ...KookitConfig.AzureTTSVoiceList.map((item) => {
+                const isSelfHosted =
+                  KookitConfig.SelfHostedVoiceList.includes(item.name);
                 return {
                   ...item,
                   provider: "Azure",
+                  isFree: isSelfHosted && isAuthed,
                   isLimitedFree:
-                    KookitConfig.SelfHostedVoiceList.includes(item.name) &&
+                    !isSelfHosted &&
+                    KookitConfig.EdgeVoiceList.includes(item.name) &&
                     isAuthed,
+                };
+              }),
+              ...KookitConfig.HeyGenVoiceList.map((item) => {
+                return {
+                  ...item,
+                  provider: "HeyGen",
+                  isFree: false,
+                  isLimitedFree: false,
                 };
               }),
             ];
