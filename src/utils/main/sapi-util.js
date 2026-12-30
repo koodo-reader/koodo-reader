@@ -82,24 +82,40 @@ while (-not $shouldExit) {
         $synth.Dispose()
       }
     } elseif ($request.cmd -eq 'speak') {
-      $synth = New-Object System.Speech.Synthesis.SpeechSynthesizer
+      # 直接用 SAPI COM 指定 token 合成，绕开 System.Speech 的 SelectVoice：
+      # 它按子串匹配音色名，"Microsoft Xiaoxiao Online" 会命中本地音色 "Microsoft Xiaoxiao" 后报错
+      $voice = $null
+      $stream = $null
+      $closed = $false
       try {
+        $voice = New-Object -ComObject SAPI.SpVoice
         $matched = $null
-        foreach ($installed in $synth.GetInstalledVoices()) {
-          if ($installed.Enabled -and $installed.VoiceInfo.Name -eq [string]$request.voice) {
-            $matched = $installed
+        foreach ($token in $voice.GetVoices()) {
+          if ([string]$token.GetAttribute('Name') -eq [string]$request.voice) {
+            $matched = $token
             break
           }
         }
         if ($null -eq $matched) { throw 'VOICE_NOT_FOUND' }
-        $synth.SelectVoice($matched.VoiceInfo.Name)
-        $synth.Rate = [int]$request.rate
-        $synth.SetOutputToWaveFile([string]$request.out)
-        $synth.Speak([string]$request.text)
+        $voice.Voice = $matched
+        $voice.Rate = [int]$request.rate
+        $stream = New-Object -ComObject SAPI.SpFileStream
+        $stream.Open([string]$request.out, 3, $false)
+        $voice.AudioOutputStream = $stream
+        # 16 = SPF_IS_NOT_XML，正文按纯文本朗读
+        [void]$voice.Speak([string]$request.text, 16)
+        $stream.Close()
+        $closed = $true
         $response.ok = $true
       } finally {
-        try { $synth.SetOutputToNull() } catch {}
-        $synth.Dispose()
+        if ($null -ne $stream) {
+          if (-not $closed) { try { $stream.Close() } catch {} }
+          try { [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($stream) } catch {}
+        }
+        if ($null -ne $voice) {
+          try { $voice.AudioOutputStream = $null } catch {}
+          try { [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($voice) } catch {}
+        }
       }
     } elseif ($request.cmd -eq 'exit') {
       $response.ok = $true
