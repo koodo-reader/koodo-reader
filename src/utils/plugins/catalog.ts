@@ -6108,6 +6108,34 @@ const builtinPluginCatalog: BuiltinPluginDefinition[] = [
     websiteUrl: "https://mimo.xiaomi.com/",
   },
   {
+    key: "aniwaffle-tts-voice-plugin",
+    type: "voice",
+    displayName: "Aniwaffle TTS",
+    icon: "speaker",
+    version: "1.0.0",
+    autoValue: "",
+    defaultConfig: {
+      apiKey: "",
+      model: "waffle:0.1-preview",
+    },
+    langList: {},
+    voiceList: [],
+    name: {
+      en: "Aniwaffle TTS (API Key)",
+      zhCN: "Aniwaffle TTS (API Key)",
+    },
+    feature: {
+      en: "Use Aniwaffle official TTS API and API Key",
+      zhCN: "使用 Aniwaffle 的官方 TTS 接口和 API Key",
+    },
+    configuration: {
+      en: "Set your apiKey in config, optionally change model",
+      zhCN: "修改 config 中的 apiKey 为自己的 Aniwaffle API Key，可选 model",
+    },
+    websiteName: "Aniwaffle TTS",
+    websiteUrl: "https://aniwaffle.com/",
+  },
+  {
     key: "volcengine-tts-voice-plugin",
     type: "voice",
     displayName: "豆包 TTS 2.0",
