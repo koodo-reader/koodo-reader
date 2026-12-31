@@ -375,6 +375,18 @@ const TextToSpeech = () => {
         toast(t("Please upgrade to Pro to use this feature"));
         return;
       }
+      if (voice.preview) {
+        previewPlayerRef.current = new Howl({
+          src: [voice.preview],
+          format: [getFormatFromAudioPath(voice.preview)],
+          html5: true,
+          onloaderror: () => {
+            toast.error(t("Audio loading failed, stopped playback"));
+          },
+        });
+        previewPlayerRef.current.play();
+        return;
+      }
       await fetchUserInfo();
     }
 
@@ -471,12 +483,26 @@ const TextToSpeech = () => {
   };
   const renderVoiceLabel = (item: any) => {
     if (item.plugin === "official-ai-voice-plugin") {
+      const quotaTimes =
+        !item.isFree && !item.isLimitedFree
+          ? item.provider === "Azure"
+            ? 15
+            : item.provider === "HeyGen"
+              ? 5
+              : 0
+          : 0;
       return [
         item.provider,
-        item.isLimitedFree ? t("Free") : "",
+        item.isFree
+          ? t("Free voice")
+          : item.isLimitedFree
+            ? t("Limited free")
+            : "",
         item.displayName || item.name,
-        item.provider === "Azure" ? langToName(item.locale) : item.language,
         item.gender === "female" ? t("Female voice") : t("Male voice"),
+        quotaTimes
+          ? t("{{times}}x quota consumption", { times: quotaTimes })
+          : "",
       ]
         .filter(Boolean)
         .join(" - ");
@@ -1278,12 +1304,29 @@ const TextToSpeech = () => {
               ConfigService.setReaderConfig("voiceEngine", newEngine);
               if (
                 voice.plugin === "official-ai-voice-plugin" &&
-                event.target.value.indexOf("Neural") > -1 &&
-                !KookitConfig.SelfHostedVoiceList.includes(voiceName)
+                !voice.isFree &&
+                !voice.isLimitedFree &&
+                event.target.value.indexOf("Neural") > -1
               ) {
                 toast(
                   t(
-                    "Due to the high cost of Azure TTS voices, this voice will consume 5 times of your daily quota than normal voice"
+                    "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice"
+                  ),
+                  {
+                    duration: 8000,
+                    id: "costWarning",
+                  }
+                );
+              }
+              if (
+                voice.plugin === "official-ai-voice-plugin" &&
+                !voice.isFree &&
+                !voice.isLimitedFree &&
+                voice.provider === "HeyGen"
+              ) {
+                toast(
+                  t(
+                    "Due to the high cost of HeyGen voices, this voice will consume 5 times of your daily quota than normal voice"
                   ),
                   {
                     duration: 8000,

@@ -252,6 +252,7 @@ const SyncSetting = () => {
       }
       handleFetchDataSourceList();
       handleSettingDrive("");
+      setPartialState({ showDefaultSyncAddGrid: false });
       return;
     }
     if (

@@ -69,7 +69,6 @@ const Header = (props: HeaderProps) => {
   const isCollapsed = useAppStore((s) => s.sidebar.isCollapsed);
   const currentBook = useAppStore((s) => s.book.currentBook);
   const isAuthed = useAppStore((s) => s.manager.isAuthed);
-  const defaultSyncOption = useAppStore((s) => s.backupPage.defaultSyncOption);
   const userInfo = useAppStore((s) => s.manager.userInfo);
   const isSortDisplay = useAppStore((s) => s.manager.isSortDisplay);
   const handleSortDisplay = useAppStore((s) => s.handleSortDisplay);
@@ -286,7 +285,8 @@ const Header = (props: HeaderProps) => {
   };
 
   const beforeSync = async (userInfo: any) => {
-    if (!ConfigService.getItem("defaultSyncOption")) {
+    const localSyncOption = ConfigService.getItem("defaultSyncOption");
+    if (!localSyncOption) {
       toast.error(
         t("Please add data source in the setting-Sync and backup first")
       );
@@ -298,7 +298,7 @@ const Header = (props: HeaderProps) => {
       ConfigService.getReaderConfig("isEnableKoodoSync") === "yes" &&
       userInfo &&
       userInfo.default_sync_option &&
-      userInfo.default_sync_option !== defaultSyncOption
+      userInfo.default_sync_option !== localSyncOption
     ) {
       toast.error(
         t(
@@ -315,9 +315,7 @@ const Header = (props: HeaderProps) => {
       );
       return false;
     }
-    let config = await getCloudConfig(
-      ConfigService.getItem("defaultSyncOption") || ""
-    );
+    let config = await getCloudConfig(localSyncOption);
     if (Object.keys(config).length === 0) {
       toast.error(t("Cannot get sync config"));
       return false;

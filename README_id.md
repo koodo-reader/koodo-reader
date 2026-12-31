@@ -1,6 +1,6 @@
 <div align="left">
 
-[简体中文](./README_cn.md) | [हिंदी](./README_hi.md) |[Português](./README_pt.md) | [English](./README.md) | Indonesian
+[简体中文](./README_cn.md) | [हिंदी](./README_hi.md) | [Português](./README_pt.md) | Indonesian | [English](./README.md) | [Türkçe](./README_tr.md) | [العربية](./README_ar.md)
 
 </div>
 
