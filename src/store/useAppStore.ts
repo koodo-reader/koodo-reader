@@ -808,28 +808,30 @@ export const useAppStore = create<AppState>()((set, get) => {
           if (ConfigService.getReaderConfig("isDisableAI") !== "yes") {
             let sortedVoiceList = [
               ...KookitConfig.OfficialVoiceList.map((item) => {
-                const isSelfHosted =
-                  KookitConfig.SelfHostedVoiceList.includes(item.name);
+                const isSelfHosted = KookitConfig.SelfHostedVoiceList.includes(
+                  item.name
+                );
                 return {
                   ...item,
                   provider: "Kokoro",
                   isFree: isSelfHosted && isAuthed,
                   isLimitedFree:
                     !isSelfHosted &&
-                    KookitConfig.EdgeVoiceList.includes(item.name) &&
+                    KookitConfig.LimitedFreeVoiceList.includes(item.name) &&
                     isAuthed,
                 };
               }),
               ...KookitConfig.AzureTTSVoiceList.map((item) => {
-                const isSelfHosted =
-                  KookitConfig.SelfHostedVoiceList.includes(item.name);
+                const isSelfHosted = KookitConfig.SelfHostedVoiceList.includes(
+                  item.name
+                );
                 return {
                   ...item,
                   provider: "Azure",
                   isFree: isSelfHosted && isAuthed,
                   isLimitedFree:
                     !isSelfHosted &&
-                    KookitConfig.EdgeVoiceList.includes(item.name) &&
+                    KookitConfig.LimitedFreeVoiceList.includes(item.name) &&
                     isAuthed,
                 };
               }),
@@ -877,7 +879,8 @@ export const useAppStore = create<AppState>()((set, get) => {
               );
               if (!currentPlugins || !current) return;
               current.voiceList = voiceList;
-              const selectedEngine = ConfigService.getReaderConfig("voiceEngine");
+              const selectedEngine =
+                ConfigService.getReaderConfig("voiceEngine");
               const selectedVoice = ConfigService.getReaderConfig("voiceName");
               if (
                 selectedEngine === current.key &&
