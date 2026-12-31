@@ -610,6 +610,7 @@
   "Shortcuts": "Klávesové zkratky",
   "Allow orphan and widow lines": "Povolit sirotčí a vdovské řádky",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "Kvůli vysokým nákladům na Azure TTS hlasy spotřebuje tento hlas 15násobek vaší denní kvóty oproti běžnému hlasu.",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "Kvůli vysokým nákladům na HeyGen TTS hlasy spotřebuje tento hlas 4násobek vaší denní kvóty oproti běžnému hlasu.",
   "Plugin already installed": "Plugin již nainstalován",
   "Backup...": "Zálohování...",
   "Restoring...": "Obnovování...",

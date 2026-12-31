@@ -610,6 +610,7 @@
   "Shortcuts": "Kortkommandon",
   "Allow orphan and widow lines": "Tillåt ensamrader",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "På grund av den högre kostnaden för talsyntes från Azure dras femton gånger så många tecken från din dagliga kvot som med en vanlig röst",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "På grund av den högre kostnaden för HeyGen-röster dras fyra gånger så många tecken från din dagliga kvot som med en vanlig röst",
   "Plugin already installed": "Tillägget är redan installerat",
   "Backup...": "Säkerhetskopierar...",
   "Restoring...": "Återställer...",

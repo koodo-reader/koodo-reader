@@ -610,6 +610,7 @@
   "Shortcuts": "Scorciatoie",
   "Allow orphan and widow lines": "Consenti righe orfane e vedove",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "A causa dell'alto costo delle voci Azure TTS, questa voce consumerà 15 volte la tua quota giornaliera rispetto a una voce normale",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "A causa dell'alto costo delle voci HeyGen TTS, questa voce consumerà 4 volte la tua quota giornaliera rispetto a una voce normale",
   "Plugin already installed": "Plugin già installato",
   "Backup...": "Backup in corso...",
   "Restoring...": "Ripristino...",

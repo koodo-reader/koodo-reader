@@ -610,6 +610,7 @@
   "Shortcuts": "শর্টকাট",
   "Allow orphan and widow lines": "অরফান এবং উইডো লাইন অনুমতি দিন",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "Azure TTS ভয়েসের উচ্চ মূল্যের কারণে, এই ভয়েস আপনার দৈনিক কোটা স্বাভাবিকের চেয়ে ১৫ গুণ বেশি ব্যবহার করবে",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "HeyGen TTS ভয়েসের উচ্চ মূল্যের কারণে, এই ভয়েস আপনার দৈনিক কোটা স্বাভাবিকের চেয়ে ৪ গুণ বেশি ব্যবহার করবে",
   "Plugin already installed": "প্লাগইন ইতিমধ্যে ইনস্টল করা হয়েছে",
   "Backup...": "ব্যাকআপ...",
   "Restoring...": "পুনরুদ্ধার করা হচ্ছে...",

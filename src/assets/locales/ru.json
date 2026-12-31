@@ -610,6 +610,7 @@
   "Shortcuts": "Горячие клавиши",
   "Allow orphan and widow lines": "Разрешить висячие строки",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "Из-за высокой стоимости голосов Azure TTS, этот голос будет потреблять в 15 раз больше вашей дневной квоты, чем обычный голос.",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "Из-за высокой стоимости голосов HeyGen TTS, этот голос будет потреблять в 4 раз больше вашей дневной квоты, чем обычный голос.",
   "Plugin already installed": "Плагин уже установлен",
   "Backup...": "Резервное копирование...",
   "Restoring...": "Восстановление...",

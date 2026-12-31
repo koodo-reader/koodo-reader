@@ -610,6 +610,7 @@
   "Shortcuts": "Kısayollar",
   "Allow orphan and widow lines": "Yetim ve dul satırlara izin ver",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "Azure TTS seslerinin yüksek maliyeti nedeniyle, bu ses günlük kotanızdan normal sese göre 15 kat daha fazla tüketecektir",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "HeyGen TTS seslerinin yüksek maliyeti nedeniyle, bu ses günlük kotanızdan normal sese göre 4 kat daha fazla tüketecektir",
   "Plugin already installed": "Eklenti zaten yüklü",
   "Backup...": "Yedekleniyor...",
   "Restoring...": "Geri yükleniyor...",

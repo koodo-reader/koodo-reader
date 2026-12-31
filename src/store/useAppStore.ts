@@ -813,7 +813,7 @@ export const useAppStore = create<AppState>()((set, get) => {
               if (provider === "Azure") return 4;
               return 2;
             };
-            // 排序：免费 -> 限免 -> 普通(1倍) -> HeyGen(5倍) -> Azure(15倍)
+            // 排序：免费 -> 限免 -> 普通(1倍) -> HeyGen(4倍) -> Azure(15倍)
             let sortedVoiceList = [
               ...KookitConfig.OfficialVoiceList.map((item) => {
                 const isSelfHosted = KookitConfig.SelfHostedVoiceList.includes(

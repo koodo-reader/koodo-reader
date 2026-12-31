@@ -610,6 +610,7 @@
   "Shortcuts": "الاختصارات",
   "Allow orphan and widow lines": "السماح بالأسطر اليتيمة والترمل",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "نظرًا لارتفاع تكلفة أصوات Azure TTS، سيستهلك هذا الصوت 15 أضعاف حصتك اليومية مقارنة بالصوت العادي",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "نظرًا لارتفاع تكلفة أصوات HeyGen TTS، سيستهلك هذا الصوت 4 أضعاف حصتك اليومية مقارنة بالصوت العادي",
   "Plugin already installed": "الإضافة مثبتة بالفعل",
   "Backup...": "نسخ احتياطي...",
   "Restoring...": "جارٍ الاستعادة...",

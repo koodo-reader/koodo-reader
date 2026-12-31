@@ -610,6 +610,7 @@
   "Shortcuts": "Sneltoetsen",
   "Allow orphan and widow lines": "Wezen- en weduwe-regels toestaan",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "Vanwege de hoge kosten van Azure TTS-stemmen verbruikt deze stem 15 keer uw dagelijkse quotum in vergelijking met normale stemmen",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "Vanwege de hoge kosten van HeyGen TTS-stemmen verbruikt deze stem 4 keer uw dagelijkse quotum in vergelijking met normale stemmen",
   "Plugin already installed": "Plugin al geïnstalleerd",
   "Backup...": "Back-up maken...",
   "Restoring...": "Bezig met herstellen...",

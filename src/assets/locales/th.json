@@ -610,6 +610,7 @@
   "Shortcuts": "ทางลัด",
   "Allow orphan and widow lines": "อนุญาตบรรทัดกำพร้าและบรรทัดแม่หม้าย",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "เนื่องจากต้นทุนสูงของเสียง Azure TTS เสียงนี้จะใช้โควต้ารายวันของคุณมากกว่าเสียงปกติ 15 เท่า",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "เนื่องจากต้นทุนสูงของเสียง HeyGen TTS เสียงนี้จะใช้โควต้ารายวันของคุณมากกว่าเสียงปกติ 4 เท่า",
   "Plugin already installed": "ติดตั้งปลั๊กอินแล้ว",
   "Backup...": "กำลังสำรองข้อมูล...",
   "Restoring...": "กำลังกู้คืน...",

@@ -620,6 +620,7 @@
   "Shortcuts": "快捷鍵",
   "Allow orphan and widow lines": "允許孤行和寡行",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "由於 Azure TTS 的高昂成本，使用此語音將消耗正常語音 15 倍的每日配額",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "由於 HeyGen TTS 的高昂成本，使用此語音將消耗正常語音 4 倍的每日配額",
   "Plugin already installed": "插件已安裝",
   "Backup...": "備份中...",
   "Restoring...": "恢復中...",

@@ -610,6 +610,7 @@
   "Shortcuts": "Pintasan",
   "Allow orphan and widow lines": "Izinkan baris orphan dan widow",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "Karena biaya suara Azure TTS yang tinggi, suara ini akan mengonsumsi 15 kali lipat kuota harian Anda dibandingkan suara normal",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "Karena biaya suara HeyGen TTS yang tinggi, suara ini akan mengonsumsi 4 kali lipat kuota harian Anda dibandingkan suara normal",
   "Plugin already installed": "Plugin sudah terinstal",
   "Backup...": "Mencadangkan...",
   "Restoring...": "Memulihkan...",

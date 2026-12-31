@@ -610,6 +610,7 @@
   "Shortcuts": "አቋራጮች",
   "Allow orphan and widow lines": "የተለዩ እና ባልደረባ የሌላቸው መስመሮችን ፍቀድ",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "በከፍተኛ የAzure TTS ድምጾች ዋጋ ምክንያት ይህ ድምጽ ከመደበኛ ድምጽ የእለት ኮታዎን 15 እጥፍ ይበላል",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "በከፍተኛ የHeyGen TTS ድምጾች ዋጋ ምክንያት ይህ ድምጽ ከመደበኛ ድምጽ የእለት ኮታዎን 4 እጥፍ ይበላል",
   "Plugin already installed": "ፕላጊን ቀድሞውኑ ተጭኗል",
   "Backup...": "ምትኬ...",
   "Restoring...": "ወደነበረበት እየተመለሰ ነው...",

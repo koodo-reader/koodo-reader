@@ -610,6 +610,7 @@
   "Shortcuts": "མྱུར་ཐབས།",
   "Allow orphan and widow lines": "དཔྱ་མེད་སྒྲོལ་ཐིག་ཆོག་མཆན།",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "Azure TTS སྐད་ཀྱི་རིན་མཐོ་བས་སྐད་འདི་སྤྱི་ལྟར་སྐད་ལས་ཁྱེད་ཀྱི་ཉིན་རེའི་ཚད་བཀག་ལྷག་པར་15 ཚར་བེད་སྤྱོད་བྱེད།",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "HeyGen TTS སྐད་ཀྱི་རིན་མཐོ་བས་སྐད་འདི་སྤྱི་ལྟར་སྐད་ལས་ཁྱེད་ཀྱི་ཉིན་རེའི་ཚད་བཀག་ལྷག་པར་4 ཚར་བེད་སྤྱོད་བྱེད།",
   "Plugin already installed": "པ་ལག་ཨིན་སྔར་ནས་བཙུགས་ཟིན།",
   "Backup...": "ངས་ཡིག་ཆ་གྲབས་བྱ་བཞིན་པ།",
   "Restoring...": "སླར་འཇོག་བཞིན་པ།",

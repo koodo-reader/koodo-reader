@@ -610,6 +610,7 @@
   "Shortcuts": "میانبرها",
   "Allow orphan and widow lines": "اجازه خطوط یتیم و بیوه",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "با توجه به هزینه بالای صداهای Azure TTS، این صدا ۱۵ برابر سهمیه روزانه شما نسبت به صدای عادی مصرف می‌کند",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "با توجه به هزینه بالای صداهای HeyGen TTS، این صدا ۴ برابر سهمیه روزانه شما نسبت به صدای عادی مصرف می‌کند",
   "Plugin already installed": "افزونه از قبل نصب شده است",
   "Backup...": "پشتیبان‌گیری...",
   "Restoring...": "در حال بازیابی...",

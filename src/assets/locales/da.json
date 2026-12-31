@@ -610,6 +610,7 @@
   "Shortcuts": "Genveje",
   "Allow orphan and widow lines": "Tillad enlige linjer",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "På grund af de høje omkostninger ved Azure TTS-stemmer vil denne stemme forbruge 15 gange din daglige kvota sammenlignet med normal stemme",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "På grund af de høje omkostninger ved HeyGen TTS-stemmer vil denne stemme forbruge 4 gange din daglige kvota sammenlignet med normal stemme",
   "Plugin already installed": "Plugin allerede installeret",
   "Backup...": "Sikkerhedskopierer...",
   "Restoring...": "Gendanner...",
