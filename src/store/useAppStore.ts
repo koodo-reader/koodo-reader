@@ -806,6 +806,14 @@ export const useAppStore = create<AppState>()((set, get) => {
           }
           const isAuthed = (await TokenService.getToken("is_authed")) === "yes";
           if (ConfigService.getReaderConfig("isDisableAI") !== "yes") {
+            const voiceQuotaRank = (provider: string, name: string) => {
+              if (KookitConfig.SelfHostedVoiceList.includes(name)) return 0;
+              if (KookitConfig.LimitedFreeVoiceList.includes(name)) return 1;
+              if (provider === "HeyGen") return 3;
+              if (provider === "Azure") return 4;
+              return 2;
+            };
+            // 排序：免费 -> 限免 -> 普通(1倍) -> HeyGen(5倍) -> Azure(15倍)
             let sortedVoiceList = [
               ...KookitConfig.OfficialVoiceList.map((item) => {
                 const isSelfHosted = KookitConfig.SelfHostedVoiceList.includes(
@@ -843,7 +851,11 @@ export const useAppStore = create<AppState>()((set, get) => {
                   isLimitedFree: false,
                 };
               }),
-            ];
+            ].sort(
+              (a, b) =>
+                voiceQuotaRank(a.provider, a.name) -
+                voiceQuotaRank(b.provider, b.name)
+            );
             let voicePlugin = new PluginModel(
               "official-ai-voice-plugin",
               "voice",
