@@ -484,7 +484,7 @@ const TextToSpeech = () => {
   const renderVoiceLabel = (item: any) => {
     if (item.plugin === "official-ai-voice-plugin") {
       const quotaTimes =
-        !item.isFree && !item.isLimitedFree
+        isAuthed && !item.isFree && !item.isLimitedFree
           ? item.provider === "Azure"
             ? 15
             : item.provider === "HeyGen"
