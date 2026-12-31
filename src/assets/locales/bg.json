@@ -610,6 +610,7 @@
   "Shortcuts": "Бързи клавиши",
   "Allow orphan and widow lines": "Позволяване на редове сираци и вдовици",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "Поради високата цена на Azure TTS гласовете, този глас ще консумира 15 пъти повече от дневната ви квота от нормалния глас",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "Поради високата цена на HeyGen TTS гласовете, този глас ще консумира 4 пъти повече от дневната ви квота от нормалния глас",
   "Plugin already installed": "Плъгинът вече е инсталиран",
   "Backup...": "Резервно копие...",
   "Restoring...": "Възстановяване...",

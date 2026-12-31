@@ -610,6 +610,7 @@
   "Shortcuts": "Tastenkürzel",
   "Allow orphan and widow lines": "Einzelne Zeilen am Seitenanfang/-ende erlauben",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "Aufgrund der hohen Kosten für Azure TTS-Stimmen verbraucht diese Stimme das 15-fache Ihres täglichen Kontingents im Vergleich zu normalen Stimmen.",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "Aufgrund der hohen Kosten für HeyGen TTS-Stimmen verbraucht diese Stimme das 4-fache Ihres täglichen Kontingents im Vergleich zu normalen Stimmen.",
   "Plugin already installed": "Plugin bereits installiert",
   "Backup...": "Sichern...",
   "Restoring...": "Wiederherstellen...",

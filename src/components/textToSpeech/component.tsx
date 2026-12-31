@@ -484,11 +484,11 @@ const TextToSpeech = () => {
   const renderVoiceLabel = (item: any) => {
     if (item.plugin === "official-ai-voice-plugin") {
       const quotaTimes =
-        !item.isFree && !item.isLimitedFree
+        isAuthed && !item.isFree && !item.isLimitedFree
           ? item.provider === "Azure"
             ? 15
             : item.provider === "HeyGen"
-              ? 5
+              ? 4
               : 0
           : 0;
       return [
@@ -1326,7 +1326,7 @@ const TextToSpeech = () => {
               ) {
                 toast(
                   t(
-                    "Due to the high cost of HeyGen voices, this voice will consume 5 times of your daily quota than normal voice"
+                    "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice"
                   ),
                   {
                     duration: 8000,

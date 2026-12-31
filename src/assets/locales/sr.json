@@ -610,6 +610,7 @@
   "Shortcuts": "Prečice",
   "Allow orphan and widow lines": "Dozvoli siročiće i udovice",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "Zbog visoke cene Azure TTS glasova, ovaj glas će trošiti 15 puta više vaše dnevne kvote od normalnog glasa.",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "Zbog visoke cene HeyGen TTS glasova, ovaj glas će trošiti 4 puta više vaše dnevne kvote od normalnog glasa.",
   "Plugin already installed": "Dodatak je već instaliran",
   "Backup...": "Pravljenje rezervne kopije...",
   "Restoring...": "Obnavljanje...",

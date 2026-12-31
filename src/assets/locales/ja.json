@@ -610,6 +610,7 @@
   "Shortcuts": "ショートカットキー",
   "Allow orphan and widow lines": "孤立行を許可",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "Azure TTS音声の高コストのため、この音声は通常の音声の15倍のクォータを消費します",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "HeyGen TTS音声の高コストのため、この音声は通常の音声の4倍のクォータを消費します",
   "Plugin already installed": "プラグインは既にインストールされています",
   "Backup...": "バックアップ中...",
   "Restoring...": "復元中...",

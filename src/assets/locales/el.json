@@ -610,6 +610,7 @@
   "Shortcuts": "Συντομεύσεις",
   "Allow orphan and widow lines": "Επιτρέπονται ορφανές και χήρες γραμμές",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "Λόγω του υψηλού κόστους των φωνών Azure TTS, αυτή η φωνή θα καταναλώνει 15 φορές το ημερήσιο όριό σας σε σχέση με την κανονική φωνή",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "Λόγω του υψηλού κόστους των φωνών HeyGen TTS, αυτή η φωνή θα καταναλώνει 4 φορές το ημερήσιο όριό σας σε σχέση με την κανονική φωνή",
   "Plugin already installed": "Το πρόσθετο είναι ήδη εγκατεστημένο",
   "Backup...": "Δημιουργία αντιγράφου ασφαλείας...",
   "Restoring...": "Επαναφορά...",

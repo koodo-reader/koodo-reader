@@ -610,6 +610,7 @@
   "Shortcuts": "Phím tắt",
   "Allow orphan and widow lines": "Cho phép dòng mồ côi và dòng góa",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "Do chi phí cao của giọng nói Azure TTS, giọng nói này sẽ tiêu thụ gấp 15 lần hạn mức hàng ngày của bạn so với giọng nói thông thường",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "Do chi phí cao của giọng nói HeyGen TTS, giọng nói này sẽ tiêu thụ gấp 4 lần hạn mức hàng ngày của bạn so với giọng nói thông thường",
   "Plugin already installed": "Plugin đã được cài đặt",
   "Backup...": "Đang sao lưu...",
   "Restoring...": "Đang khôi phục...",

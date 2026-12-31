@@ -610,6 +610,7 @@
   "Shortcuts": "Pikanäppäimet",
   "Allow orphan and widow lines": "Salli orpo- ja leskirivit",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "Azure TTS -äänien korkean hinnan vuoksi tämä ääni kuluttaa 15 kertaa normaalin äänen päivittäisen kiintiön",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "HeyGen TTS -äänien korkean hinnan vuoksi tämä ääni kuluttaa 4 kertaa normaalin äänen päivittäisen kiintiön",
   "Plugin already installed": "Liitännäinen on jo asennettu",
   "Backup...": "Varmuuskopioidaan...",
   "Restoring...": "Palautetaan...",

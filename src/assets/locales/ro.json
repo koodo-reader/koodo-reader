@@ -610,6 +610,7 @@
   "Shortcuts": "Scurtături",
   "Allow orphan and widow lines": "Permiteți liniile orfane și văduve",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "Din cauza costului ridicat al vocii Azure TTS, această voce va consuma de 15 ori mai mult din cota zilnică decât o voce normală.",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "Din cauza costului ridicat al vocii HeyGen TTS, această voce va consuma de 4 ori mai mult din cota zilnică decât o voce normală.",
   "Plugin already installed": "Plugin deja instalat",
   "Backup...": "Se face copie de rezervă...",
   "Restoring...": "Se restaurează...",

@@ -610,6 +610,7 @@
   "Shortcuts": "Aicearraí",
   "Allow orphan and widow lines": "Ceadaigh línte dilleachta agus baintrí",
   "Due to the high cost of Azure TTS voices, this voice will consume 15 times of your daily quota than normal voice": "Mar gheall ar ardchostas guthanna Azure TTS, ídeoidh an guth seo 15 oiread do chuóta laethúil ná gnáthghuth",
+  "Due to the high cost of HeyGen voices, this voice will consume 4 times of your daily quota than normal voice": "Mar gheall ar ardchostas guthanna HeyGen TTS, ídeoidh an guth seo 4 oiread do chuóta laethúil ná gnáthghuth",
   "Plugin already installed": "Breiseán suiteáilte cheana féin",
   "Backup...": "Cúltaca...",
   "Restoring...": "Á athchóiriú...",
