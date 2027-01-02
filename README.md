@@ -170,7 +170,7 @@ sudo snap install koodo-reader
 ## Develop
 
 > [!NOTE]
-> This repository only contains the source code for the desktop and web versions, not for the mobile versions. The mobile versions are closed-source.
+> This repository only contains the source code for the desktop and web versions, not for the mobile versions. The mobile versions are not open source.
 
 Make sure that you have installed yarn and git
 

@@ -146,7 +146,7 @@ sudo snap install koodo-reader
 ## Desenvolver
 
 > [!NOTE]
-> Este repositório contém apenas o código-fonte das versões desktop e web, e não inclui o código-fonte das versões móveis. As versões móveis são de código fechado.
+> Este repositório contém apenas o código-fonte das versões desktop e web, e não inclui o código-fonte das versões móveis. As versões móveis não são de código aberto.
 
 Certifique-se de ter instalado yarn e git, a versão.
 
