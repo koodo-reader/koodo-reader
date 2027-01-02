@@ -167,6 +167,9 @@ sudo snap install koodo-reader
 
 ## Geliştirme
 
+> [!NOTE]
+> Bu depo yalnızca masaüstü ve web sürümlerinin kaynak kodunu içerir, mobil sürümlerin kaynak kodunu içermez. Mobil sürümler açık kaynak değildir.
+
 yarn ve git'in kurulu olduğundan emin olun
 
 1. Depoyu indirin
